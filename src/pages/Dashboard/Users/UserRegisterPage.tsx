@@ -4,11 +4,8 @@ import UserRegister from "../../../components/user/UserRegister";
 export default function Home() {
   return (
     <>
-      <PageMeta
-        title="Create User | R45-holidays Admin"
-        description="Create new user page"
-      />
-      <div className="w-full">
+      <PageMeta title="Create User" description="Create new user page" />
+      <div className="space-y-6">
         <UserRegister />
       </div>
     </>

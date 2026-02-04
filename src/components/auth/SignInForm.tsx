@@ -26,10 +26,14 @@ export default function SignInForm() {
       showToast({
         variant: "error",
         title: "Validation",
-        message: "Username or email and password are required.",
+        message: "Email and password are required.",
       });
       return;
     }
+    console.log("LOGIN PAYLOAD:", {
+      login: loginValue.trim(),
+      password,
+    });
 
     setBusy(true);
     try {
@@ -73,7 +77,7 @@ export default function SignInForm() {
               Sign In
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Enter your email or username and password to sign in!
+              Enter your email and password to sign in!
             </p>
           </div>
 
@@ -81,10 +85,10 @@ export default function SignInForm() {
             <div className="space-y-6">
               <div>
                 <Label>
-                  Email or Username <span className="text-error-500">*</span>
+                  Email <span className="text-error-500">*</span>
                 </Label>
                 <Input
-                  placeholder="email@example.com or username"
+                  placeholder="email@example.com"
                   value={loginValue}
                   onChange={(e) => setLoginValue(e.target.value)}
                 />

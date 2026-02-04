@@ -210,95 +210,142 @@ export default function AddDestination() {
   ];
 
   return (
-    <div className="w-full rounded-2xl border bg-white p-6">
-      <h2 className="text-xl font-semibold mb-1">
-        {isEditing ? "Edit Destination" : "Create New Destination"}
-      </h2>
-      <p className="text-sm text-gray-500 mb-6">
-        {isEditing ? "Update destination" : "Create a new destination"}
-      </p>
+    <div className="max-w-7xl mx-auto">
+      {/* Gradient Header - Same style as other components */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          {isEditing ? "✏️ Edit Destination" : "🌍 Create New Destination"}
+        </h2>
+        <p className="text-gray-600">
+          {isEditing
+            ? "Update destination details, status, and cover image."
+            : "Create a new destination with badges and cover image."}
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <Label>Destination Name *</Label>
-            <Input
-              name="name"
-              value={form.name}
-              onChange={handleChange}
-              error={!!errors.name}
-              disabled={loading}
-            />
-            {errors.name && (
-              <p className="text-sm text-red-600">{errors.name}</p>
-            )}
-          </div>
-          <div>
-            <Label>Short Description</Label>
-            <Input
-              name="shortDescription"
-              value={form.shortDescription}
-              onChange={handleChange}
-              disabled={loading}
-            />
-          </div>
-          <div>
-            <Label>Status</Label>
-            <Select
-              options={statusOptions}
-              value={form.status}
-              onChange={handleStatusChange}
-              disabled={loading}
-            />
-          </div>
-          <div>
-            <Label>Badge</Label>
-            <Select
-              options={badgeOptions}
-              value={form.badge}
-              onChange={handleBadgeChange}
-              disabled={loading}
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <Label>Cover Image</Label>
-            <FileInput onChange={handleFileChange} />
-            {previewImage && (
-              <div className="relative mt-4 w-48">
-                <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
-                  <img
-                    src={previewImage}
-                    alt="Cover Preview"
-                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                </div>
-
-                {/* Overlay Replace Button */}
-                <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
-                  Change
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                    disabled={loading}
-                  />
-                </label>
+      <div className="grid lg:grid-cols-1 gap-6">
+        <div className="w-full rounded-2xl border border-gray-200 bg-white p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label>Destination Name *</Label>
+                <Input
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  error={!!errors.name}
+                  disabled={loading}
+                  placeholder="Enter destination name"
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+                )}
               </div>
-            )}
-          </div>
-        </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <Button type="button" onClick={() => navigate(-1)} disabled={loading}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Saving..." : isEditing ? "Update" : "Create"}
-          </Button>
+              <div>
+                <Label>Short Description</Label>
+                <Input
+                  name="shortDescription"
+                  value={form.shortDescription}
+                  onChange={handleChange}
+                  disabled={loading}
+                  placeholder="Enter short description"
+                />
+              </div>
+
+              <div>
+                <Label>Status</Label>
+                <Select
+                  options={statusOptions}
+                  value={form.status}
+                  onChange={handleStatusChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div>
+                <Label>Badge</Label>
+                <Select
+                  options={badgeOptions}
+                  value={form.badge}
+                  onChange={handleBadgeChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label>Cover Image</Label>
+                <FileInput onChange={handleFileChange} disabled={loading} />
+
+                {previewImage && (
+                  <div className="relative mt-4 w-48">
+                    <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
+                      <img
+                        src={previewImage}
+                        alt="Cover Preview"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+
+                    {/* Overlay Replace Button */}
+                    <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
+                      Change
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                        disabled={loading}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button
+                type="button"
+                onClick={() => navigate(-1)}
+                disabled={loading}
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={loading} className="px-6 py-2.5">
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <svg
+                      className="animate-spin h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    {isEditing ? "Updating..." : "Creating..."}
+                  </span>
+                ) : isEditing ? (
+                  "Update Destination"
+                ) : (
+                  "Create Destination"
+                )}
+              </Button>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

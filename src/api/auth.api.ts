@@ -2,8 +2,10 @@
   import axios from "axios";
   import type { User } from "./user.api";
 
+  /* ----------------------------- Types ------------------------------- */
+
   export interface LoginPayload {
-    login: string; // email OR username
+    email: string;   // email (admin) | phone (mobile app later)
     password: string;
   }
 
@@ -11,6 +13,8 @@
     token?: string;
     user: User;
   }
+
+  /* ----------------------------- Token ------------------------------- */
 
   const TOKEN_KEY = "r45_holidays_auth_token";
 
@@ -38,6 +42,7 @@
     try {
       const res = await api.post<AuthResponse>("/auth/login", payload);
       const { token, user } = res.data;
+
       if (token) setToken(token);
       return user;
     } catch (err) {

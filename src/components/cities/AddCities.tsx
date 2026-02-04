@@ -393,210 +393,265 @@ export default function AddCity() {
   ];
 
   return (
-    <div className="w-full rounded-2xl border bg-white p-6">
-      <h2 className="text-xl font-semibold mb-1">
-        {isEditing ? "Edit City" : "Create New City"}
-      </h2>
-      <p className="text-sm text-gray-500 mb-6">
-        {isEditing
-          ? "Update city details"
-          : "Create a new city under a destination"}
-      </p>
+    <div className="max-w-7xl mx-auto">
+      {/* Gradient Header - Same style as other components */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          {isEditing ? "✏️ Edit City" : "🏙️ Create New City"}
+        </h2>
+        <p className="text-gray-600">
+          {isEditing
+            ? "Update city details, packages, cover image, and gallery."
+            : "Create a new city under a destination with packages and images."}
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <Label>City Name *</Label>
-            <Input
-              name="name"
-              value={form.name}
-              onChange={handleInputChange}
-              error={!!errors.name}
-              disabled={loading}
-            />
-            {errors.name && (
-              <p className="text-sm text-red-600">{errors.name}</p>
-            )}
-          </div>
+      <div className="grid lg:grid-cols-1 gap-6">
+        <div className="w-full rounded-2xl border border-gray-200 bg-white p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label>City Name *</Label>
+                <Input
+                  name="name"
+                  value={form.name}
+                  onChange={handleInputChange}
+                  error={!!errors.name}
+                  disabled={loading}
+                  placeholder="Enter city name"
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+                )}
+              </div>
 
-          <div>
-            <Label>Destination *</Label>
+              <div>
+                <Label>Destination *</Label>
+                <Select
+                  options={(destinations || [])
+                    .filter((d: any) => d.status === "published") // ✅ ONLY published
+                    .map((d: any) => ({
+                      value: d._id,
+                      label: d.name,
+                    }))}
+                  value={form.destination}
+                  onChange={(val: string) =>
+                    handleSelectChange("destination", val)
+                  }
+                  disabled={loading || loadingDestinations}
+                />
+                {errors.destination && (
+                  <p className="text-sm text-red-600 mt-1">
+                    {errors.destination}
+                  </p>
+                )}
+              </div>
 
-            <Select
-              options={(destinations || [])
-                .filter((d: any) => d.status === "published") // ✅ ONLY published
-                .map((d: any) => ({
-                  value: d._id,
-                  label: d.name,
-                }))}
-              value={form.destination}
-              onChange={(val: string) => handleSelectChange("destination", val)}
-              disabled={loading || loadingDestinations}
-            />
+              <div>
+                <Label>Badge</Label>
+                <Select
+                  options={badgeOptions}
+                  value={form.badge}
+                  onChange={(val: any) => handleSelectChange("badge", val)}
+                  disabled={loading}
+                />
+              </div>
 
-            {errors.destination && (
-              <p className="text-sm text-red-600">{errors.destination}</p>
-            )}
-          </div>
+              <div>
+                <Label>Status</Label>
+                <Select
+                  options={statusOptions}
+                  value={form.status}
+                  onChange={(val: any) => handleSelectChange("status", val)}
+                  disabled={loading}
+                />
+              </div>
 
-          <div>
-            <Label>Badge</Label>
-            <Select
-              options={badgeOptions}
-              value={form.badge}
-              onChange={(val: any) => handleSelectChange("badge", val)}
-              disabled={loading}
-            />
-          </div>
+              <div className="md:col-span-2">
+                <Label>Short Description</Label>
+                <textarea
+                  rows={4}
+                  name="shortDescription"
+                  value={form.shortDescription}
+                  onChange={(e) => handleInputChange(e as any)}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  disabled={loading}
+                  placeholder="Enter a short description about the city"
+                />
+              </div>
 
-          <div>
-            <Label>Status</Label>
-            <Select
-              options={statusOptions}
-              value={form.status}
-              onChange={(val: any) => handleSelectChange("status", val)}
-              disabled={loading}
-            />
-          </div>
+              <div className="md:col-span-2">
+                <Label>Packages</Label>
 
-          <div className="md:col-span-2">
-            <Label>Short Description</Label>
-            <textarea
-              rows={4}
-              name="shortDescription"
-              value={form.shortDescription}
-              onChange={(e) => handleInputChange(e as any)}
-              className="w-full p-2 border rounded"
-              disabled={loading}
-            />
-          </div>
-          <div className="md:col-span-2">
-            <Label>Packages</Label>
+                {/* 3 packages per row */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {form.packages.map((p, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-3 items-center gap-2 rounded-lg border p-3 bg-gray-50"
+                    >
+                      {/* Day */}
+                      <div className="text-sm font-semibold text-gray-700 text-center">
+                        Day {idx + 1}
+                      </div>
 
-            {/* 3 packages per row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {form.packages.map((p, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-3 items-center gap-2 rounded-lg border p-3 bg-white"
-                >
-                  {/* Day */}
-                  <div className="text-sm font-semibold text-gray-700 text-center">
-                    Day {idx + 1}
-                  </div>
+                      {/* Price with label */}
+                      <div>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={p.price}
+                          onChange={(e) =>
+                            updatePackage(idx, {
+                              price: Number(e.target.value) || 0,
+                            })
+                          }
+                          disabled={loading}
+                          className="w-full"
+                        />
+                      </div>
 
-                  {/* Price with label */}
-                  <div>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={p.price}
-                      onChange={(e) =>
-                        updatePackage(idx, {
-                          price: Number(e.target.value) || 0,
-                        })
-                      }
-                      disabled={loading}
-                    />
-                  </div>
+                      {/* Remove */}
+                      <Button
+                        type="button"
+                        onClick={() => removePackage(idx)}
+                        disabled={loading}
+                        variant="outline"
+                        className="text-sm px-2 py-1"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
 
-                  {/* Remove */}
+                {/* Add package */}
+                <div className="mt-3 flex items-center gap-3">
                   <Button
                     type="button"
-                    onClick={() => removePackage(idx)}
-                    disabled={loading}
+                    onClick={addPackage}
+                    disabled={loading || form.packages.length >= MAX_DAYS}
+                    className="px-4 py-2"
                   >
-                    Remove
+                    {form.packages.length >= MAX_DAYS
+                      ? "Max 14 Days Reached"
+                      : "Add Package"}
                   </Button>
+
+                  <span className="text-xs text-gray-500">
+                    Maximum {MAX_DAYS} days allowed
+                  </span>
                 </div>
-              ))}
+              </div>
+
+              <div className="md:col-span-2">
+                <Label>Cover Image</Label>
+                <FileInput
+                  ref={coverInputRef}
+                  onChange={handleCoverFile}
+                  disabled={loading}
+                />
+                {coverPreview && (
+                  <div className="relative mt-4 w-48">
+                    <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
+                      <img
+                        src={coverPreview}
+                        alt="Cover Preview"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+
+                    {/* Overlay Replace Button */}
+                    <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
+                      Change
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                        disabled={loading}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div className="md:col-span-2">
+                <Label>Gallery (multiple)</Label>
+                <FileInput
+                  ref={galleryInputRef}
+                  multiple
+                  onChange={handleGalleryFiles}
+                  disabled={loading}
+                />
+
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {/* Existing gallery from DB */}
+                  {existingGallery.map((g, idx) => (
+                    <ImagePreview
+                      key={`existing-${idx}`}
+                      src={`${import.meta.env.VITE_API_URL}${g.url}`}
+                      onRemove={() => removeExistingGalleryAt(idx)}
+                      disabled={loading}
+                    />
+                  ))}
+
+                  {/* Newly selected gallery images */}
+                  {galleryPreviews.map((p, idx) => (
+                    <ImagePreview
+                      key={`new-${idx}`}
+                      src={p}
+                      onRemove={() => removeNewGalleryAt(idx)}
+                      disabled={loading}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Add package */}
-            <div className="mt-3 flex items-center gap-3">
+            <div className="flex justify-end gap-3 pt-4 border-t">
               <Button
                 type="button"
-                onClick={addPackage}
-                disabled={loading || form.packages.length >= MAX_DAYS}
+                onClick={() => navigate(-1)}
+                disabled={loading}
+                variant="outline"
               >
-                {form.packages.length >= MAX_DAYS
-                  ? "Max 14 Days Reached"
-                  : "Add Package"}
+                Cancel
               </Button>
-
-              <span className="text-xs text-gray-500">
-                Maximum {MAX_DAYS} days allowed
-              </span>
+              <Button type="submit" disabled={loading} className="px-6 py-2.5">
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <svg
+                      className="animate-spin h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    {isEditing ? "Updating..." : "Creating..."}
+                  </span>
+                ) : isEditing ? (
+                  "Update City"
+                ) : (
+                  "Create City"
+                )}
+              </Button>
             </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <Label>Cover Image</Label>
-            <FileInput ref={coverInputRef} onChange={handleCoverFile} />
-            {coverPreview && (
-              <div className="relative mt-4 w-48">
-                <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
-                  <img
-                    src={coverPreview}
-                    alt="Cover Preview"
-                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                </div>
-
-                {/* Overlay Replace Button */}
-                <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
-                  Change
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                    disabled={loading}
-                  />
-                </label>
-              </div>
-            )}
-          </div>
-
-          <div className="md:col-span-2">
-            <Label>Gallery (multiple)</Label>
-            <FileInput
-              ref={galleryInputRef}
-              multiple
-              onChange={handleGalleryFiles}
-            />
-
-            <div className="mt-3 flex flex-wrap gap-3">
-              {/* Existing gallery from DB */}
-              {existingGallery.map((g, idx) => (
-                <ImagePreview
-                  key={`existing-${idx}`}
-                  src={`${import.meta.env.VITE_API_URL}${g.url}`}
-                  onRemove={() => removeExistingGalleryAt(idx)}
-                />
-              ))}
-
-              {/* Newly selected gallery images */}
-              {galleryPreviews.map((p, idx) => (
-                <ImagePreview
-                  key={`new-${idx}`}
-                  src={p}
-                  onRemove={() => removeNewGalleryAt(idx)}
-                />
-              ))}
-            </div>
-          </div>
+          </form>
         </div>
-
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <Button type="button" onClick={() => navigate(-1)} disabled={loading}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Saving..." : isEditing ? "Update City" : "Create City"}
-          </Button>
-        </div>
-      </form>
+      </div>
     </div>
   );
 }

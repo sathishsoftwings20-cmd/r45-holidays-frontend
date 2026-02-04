@@ -14,7 +14,6 @@ export interface UserBase {
   role: string;
   status: string;
   profileImage?: string | null;
-  userName: string;
   createdAt: string;
   updatedAt: string;
   createdBy: string;

@@ -41,6 +41,7 @@ export type BuildItineraryPayload = {
 };
 
 export interface Itinerary {
+  note: string;
   itinerary: Itinerary;
   _id?: string;
   itineraryId?: string;

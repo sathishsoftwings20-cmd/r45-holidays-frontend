@@ -1,7 +1,6 @@
 // src/components/user/DestinationList.tsx
 import { useCallback, useEffect, useState } from "react";
 import { getAllDestinations, User } from "../../api/destination.api";
-
 import {
   Table,
   TableBody,
@@ -92,95 +91,124 @@ export default function DestinationList() {
     navigate(`/admin-dashboard/destinations/edit/${id}`);
   };
 
-  if (loading)
-    return <div className="p-4 text-center">Loading destinations...</div>;
-  if (error)
-    return <div className="p-4 text-red-500 text-center">Error: {error}</div>;
-  if (!list.length)
-    return (
-      <div className="p-4 text-center text-gray-500">No destinations found</div>
-    );
-
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6 w-full">
-      <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Destinations List
-          </h3>
-        </div>
+    <div className="max-w-7xl mx-auto">
+      {/* Gradient Header - Same style as other components */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          Destination Management
+        </h2>
+        <p className="text-gray-600">
+          View and manage all destinations. You can edit destinations based on
+          your permissions.
+        </p>
       </div>
 
-      <div className="w-full overflow-x-auto px-2 sm:px-0 table-scroll">
-        <Table className="min-w-[700px] sm:min-w-full">
-          <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
-            <TableRow>
-              <TableCell
-                isHeader
-                className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-              >
-                Name
-              </TableCell>
-              <TableCell
-                isHeader
-                className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-              >
-                Badge
-              </TableCell>
-              <TableCell
-                isHeader
-                className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-              >
-                Status
-              </TableCell>
-              <TableCell
-                isHeader
-                className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-              >
-                Actions
-              </TableCell>
-            </TableRow>
-          </TableHeader>
+      <div className="grid lg:grid-cols-1 gap-6">
+        {loading && (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span className="ml-3 text-gray-600">Loading destinations...</span>
+          </div>
+        )}
 
-          <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
-            {list.map((dest) => (
-              <TableRow key={dest._id}>
-                <TableCell className="py-3 px-3 text-gray-800 text-theme-sm dark:text-gray-300 whitespace-nowrap font-medium">
-                  {dest.name || "-"}
-                </TableCell>
-                <TableCell className="py-3 px-3 text-gray-600 text-theme-sm dark:text-gray-400 whitespace-nowrap">
-                  <Badge size="sm" color={badgeColor(dest.badge)}>
-                    {dest.badge || "In Season"}
-                  </Badge>
-                </TableCell>
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+            <div className="text-red-600 font-medium">Error</div>
+            <div className="text-red-500 mt-1">{error}</div>
+          </div>
+        )}
 
-                <TableCell className="py-3 px-3 text-gray-600 text-theme-sm dark:text-gray-400 whitespace-nowrap">
-                  <Badge size="sm" color={statusBadgeColor(dest.status)}>
-                    {dest.status || "Published"}
-                  </Badge>
-                </TableCell>
+        {!loading && !error && list.length === 0 && (
+          <div className="text-center py-12 border-2 border-dashed border-gray-300 rounded-2xl bg-gray-50">
+            <div className="text-gray-500 text-lg mb-2">
+              No destinations found
+            </div>
+            <div className="text-gray-400 text-sm">
+              Create your first destination to get started
+            </div>
+          </div>
+        )}
 
-                <TableCell className="py-3 px-3 text-theme-sm whitespace-nowrap">
-                  <div className="inline-flex items-center gap-2">
-                    {/* Edit (visible to allowed roles) */}
-                    <button
-                      onClick={() => handleEdit(dest._id)}
-                      disabled={!canEdit}
-                      className={`icon-btn ${!canEdit ? "cursor-not-allowed opacity-50" : "hover:text-blue-600"}`}
-                      title={
-                        !canEdit
-                          ? "You don't have permission to edit"
-                          : "Edit destination"
-                      }
+        {!loading && !error && list.length > 0 && (
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6 w-full">
+            <div className="w-full overflow-x-auto px-2 sm:px-0 table-scroll">
+              <Table className="min-w-[700px] sm:min-w-full">
+                <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
+                  <TableRow>
+                    <TableCell
+                      isHeader
+                      className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                     >
-                      <PencilIcon className="w-4 h-4 fill-gray-500 hover:fill-blue-600" />
-                    </button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                      Name
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                    >
+                      Badge
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                    >
+                      Status
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="py-3 px-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                    >
+                      Actions
+                    </TableCell>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {list.map((dest) => (
+                    <TableRow key={dest._id}>
+                      <TableCell className="py-3 px-3 text-gray-800 text-theme-sm dark:text-gray-300 whitespace-nowrap font-medium">
+                        {dest.name || "-"}
+                      </TableCell>
+                      <TableCell className="py-3 px-3 text-gray-600 text-theme-sm dark:text-gray-400 whitespace-nowrap">
+                        <Badge size="sm" color={badgeColor(dest.badge)}>
+                          {dest.badge || "In Season"}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3 px-3 text-gray-600 text-theme-sm dark:text-gray-400 whitespace-nowrap">
+                        <Badge size="sm" color={statusBadgeColor(dest.status)}>
+                          {dest.status || "Published"}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3 px-3 text-theme-sm whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          {/* Edit (visible to allowed roles) */}
+                          <button
+                            onClick={() => handleEdit(dest._id)}
+                            disabled={!canEdit}
+                            className={`icon-btn ${
+                              !canEdit
+                                ? "cursor-not-allowed opacity-50"
+                                : "hover:text-blue-600"
+                            }`}
+                            title={
+                              !canEdit
+                                ? "You don't have permission to edit"
+                                : "Edit destination"
+                            }
+                          >
+                            <PencilIcon className="w-4 h-4 fill-gray-500 hover:fill-blue-600" />
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

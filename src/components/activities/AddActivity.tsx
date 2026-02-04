@@ -391,237 +391,306 @@ export default function AddActivity() {
   ];
 
   return (
-    <div className="w-full rounded-2xl border bg-white p-6">
-      <h2 className="text-xl font-semibold mb-1">
-        {isEditing ? "Edit Activity" : "Create Activity"}
-      </h2>
-      <p className="text-sm text-gray-500 mb-6">
-        {isEditing ? "Update activity details" : "Create a new activity"}
-      </p>
+    <div className="max-w-7xl mx-auto">
+      {/* Gradient Header - Same style as other components */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          {isEditing ? "✏️ Edit Activity" : "🎯 Create New Activity"}
+        </h2>
+        <p className="text-gray-600">
+          {isEditing
+            ? "Update activity details, images, and gallery."
+            : "Create a new activity with pricing, images, and inclusions/exclusions."}
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <Label>Name *</Label>
-            <Input
-              value={form.name}
-              onChange={(e) => setField({ name: e.target.value })}
-              disabled={loading}
-            />
-            {errors.name && (
-              <p className="text-sm text-red-600">{errors.name}</p>
-            )}
-          </div>
-
-          <div>
-            <Label>City *</Label>
-            <Select
-              value={form.city}
-              options={cities.map((c) => ({ value: c._id, label: c.name }))}
-              onChange={(v: string) => setField({ city: v })}
-              disabled={loadingCities}
-            />
-            {errors.city && (
-              <p className="text-sm text-red-600">{errors.city}</p>
-            )}
-          </div>
-
-          <div>
-            <Label>Badge</Label>
-            <Select
-              value={form.badge}
-              options={badgeOptions}
-              onChange={(v: any) => setField({ badge: v })}
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <Label>Status</Label>
-            <Select
-              value={form.status}
-              options={statusOptions}
-              onChange={(v: any) => setField({ status: v })}
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <Label>Price (INR) *</Label>
-            <Input
-              type="number"
-              value={form.price}
-              onChange={(e) =>
-                setField({ price: Number(parseFloat(e.target.value || "0")) })
-              }
-              disabled={loading}
-            />
-            {errors.price && (
-              <p className="text-sm text-red-600">{errors.price}</p>
-            )}
-          </div>
-
-          <div>
-            <Label>Start Time</Label>
-            <Input
-              type="text"
-              placeholder="e.g. 08:30 AM or Full day"
-              value={form.startTime}
-              onChange={(e) => setField({ startTime: e.target.value })}
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <Label>Description</Label>
-            <textarea
-              className="w-full border rounded p-2"
-              rows={4}
-              value={form.description}
-              onChange={(e) => setField({ description: e.target.value })}
-            />
-          </div>
-
-          <div className="md:col-span-2 grid md:grid-cols-2 gap-4">
-            <div>
-              <Label>Inclusion</Label>
-              <div className="flex gap-2">
+      <div className="grid lg:grid-cols-1 gap-6">
+        <div className="w-full rounded-2xl border border-gray-200 bg-white p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label>Name *</Label>
                 <Input
-                  value={inclusionInput}
-                  placeholder="Add inclusion"
-                  onChange={(e) => setInclusionInput(e.target.value)}
-                  onKeyDown={(e) =>
-                    e.key === "Enter" && (e.preventDefault(), addInclusion())
-                  }
+                  value={form.name}
+                  onChange={(e) => setField({ name: e.target.value })}
+                  disabled={loading}
+                  placeholder="Enter activity name"
+                  error={!!errors.name}
                 />
-                <Button type="button" onClick={addInclusion}>
-                  +
-                </Button>
+                {errors.name && (
+                  <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+                )}
               </div>
 
-              <ul className="mt-2 space-y-1">
-                {form.inclusion.map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex justify-between items-center bg-gray-100 px-3 py-1 rounded"
-                  >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeInclusion(i)}
-                      className="text-red-600 font-bold"
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <Label>Exclusion</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={exclusionInput}
-                  placeholder="Add exclusion"
-                  onChange={(e) => setExclusionInput(e.target.value)}
-                  onKeyDown={(e) =>
-                    e.key === "Enter" && (e.preventDefault(), addExclusion())
-                  }
+              <div>
+                <Label>City *</Label>
+                <Select
+                  value={form.city}
+                  options={cities.map((c) => ({ value: c._id, label: c.name }))}
+                  onChange={(v: string) => setField({ city: v })}
+                  disabled={loadingCities}
                 />
-                <Button type="button" onClick={addExclusion}>
-                  +
-                </Button>
+                {errors.city && (
+                  <p className="text-sm text-red-600 mt-1">{errors.city}</p>
+                )}
               </div>
 
-              <ul className="mt-2 space-y-1">
-                {form.exclusion.map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex justify-between items-center bg-gray-100 px-3 py-1 rounded"
-                  >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeExclusion(i)}
-                      className="text-red-600 font-bold"
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+              <div>
+                <Label>Badge</Label>
+                <Select
+                  value={form.badge}
+                  options={badgeOptions}
+                  onChange={(v: any) => setField({ badge: v })}
+                  disabled={loading}
+                />
+              </div>
 
-          <div className="md:col-span-2">
-            <Label>Cover Image</Label>
-            <FileInput ref={coverInputRef} onChange={handleCoverFile} />
-            {coverPreview && (
-              <div className="relative mt-4 w-48">
-                <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
-                  <img
-                    src={coverPreview}
-                    alt="Cover Preview"
-                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
+              <div>
+                <Label>Status</Label>
+                <Select
+                  value={form.status}
+                  options={statusOptions}
+                  onChange={(v: any) => setField({ status: v })}
+                  disabled={loading}
+                />
+              </div>
+
+              <div>
+                <Label>Price (INR) *</Label>
+                <Input
+                  type="number"
+                  value={form.price}
+                  onChange={(e) =>
+                    setField({
+                      price: Number(parseFloat(e.target.value || "0")),
+                    })
+                  }
+                  disabled={loading}
+                  placeholder="Enter price"
+                  error={!!errors.price}
+                />
+                {errors.price && (
+                  <p className="text-sm text-red-600 mt-1">{errors.price}</p>
+                )}
+              </div>
+
+              <div>
+                <Label>Start Time</Label>
+                <Input
+                  type="text"
+                  placeholder="e.g. 08:30 AM or Full day"
+                  value={form.startTime}
+                  onChange={(e) => setField({ startTime: e.target.value })}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label>Description</Label>
+                <textarea
+                  className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  rows={4}
+                  value={form.description}
+                  onChange={(e) => setField({ description: e.target.value })}
+                  disabled={loading}
+                  placeholder="Enter activity description"
+                />
+              </div>
+
+              <div className="md:col-span-2 grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Inclusion</Label>
+                  <div className="flex gap-2 mb-2">
+                    <Input
+                      value={inclusionInput}
+                      placeholder="Add inclusion (e.g., Guide, Transport)"
+                      onChange={(e) => setInclusionInput(e.target.value)}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        (e.preventDefault(), addInclusion())
+                      }
+                      disabled={loading}
+                    />
+                    <Button
+                      type="button"
+                      onClick={addInclusion}
+                      disabled={loading}
+                      className="px-4"
+                    >
+                      +
+                    </Button>
+                  </div>
+
+                  <ul className="mt-2 space-y-2">
+                    {form.inclusion.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex justify-between items-center bg-gray-100 px-3 py-2 rounded-lg"
+                      >
+                        <span>{item}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeInclusion(i)}
+                          className="text-red-600 font-bold hover:text-red-800"
+                          disabled={loading}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
-                  Change
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleCoverFile}
-                    disabled={loading}
-                  />
-                </label>
+
+                <div>
+                  <Label>Exclusion</Label>
+                  <div className="flex gap-2 mb-2">
+                    <Input
+                      value={exclusionInput}
+                      placeholder="Add exclusion (e.g., Food, Tips)"
+                      onChange={(e) => setExclusionInput(e.target.value)}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        (e.preventDefault(), addExclusion())
+                      }
+                      disabled={loading}
+                    />
+                    <Button
+                      type="button"
+                      onClick={addExclusion}
+                      disabled={loading}
+                      className="px-4"
+                    >
+                      +
+                    </Button>
+                  </div>
+
+                  <ul className="mt-2 space-y-2">
+                    {form.exclusion.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex justify-between items-center bg-gray-100 px-3 py-2 rounded-lg"
+                      >
+                        <span>{item}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeExclusion(i)}
+                          className="text-red-600 font-bold hover:text-red-800"
+                          disabled={loading}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            )}
-          </div>
 
-          <div className="md:col-span-2">
-            <Label>Gallery (multiple)</Label>
-            <FileInput
-              ref={galleryInputRef}
-              multiple
-              onChange={handleGalleryFiles}
-            />
-
-            <div className="mt-3 flex flex-wrap gap-3">
-              {/* Existing gallery from DB */}
-              {existingGallery.map((g, idx) => (
-                <ImagePreview
-                  key={`existing-${idx}`}
-                  src={`${import.meta.env.VITE_API_URL}${g.url}`}
-                  onRemove={() => removeExistingGalleryAt(idx)}
+              <div className="md:col-span-2">
+                <Label>Cover Image</Label>
+                <FileInput
+                  ref={coverInputRef}
+                  onChange={handleCoverFile}
+                  disabled={loading}
                 />
-              ))}
+                {coverPreview && (
+                  <div className="relative mt-4 w-48">
+                    <div className="aspect-[4/3] overflow-hidden rounded-xl border shadow-sm bg-gray-50">
+                      <img
+                        src={coverPreview}
+                        alt="Cover Preview"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+                    <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-black/70 px-3 py-1 text-xs text-white hover:bg-black">
+                      Change
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleCoverFile}
+                        disabled={loading}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
 
-              {/* Newly selected gallery images */}
-              {galleryPreviews.map((p, idx) => (
-                <ImagePreview
-                  key={`new-${idx}`}
-                  src={p}
-                  onRemove={() => removeNewGalleryAt(idx)}
+              <div className="md:col-span-2">
+                <Label>Gallery (multiple)</Label>
+                <FileInput
+                  ref={galleryInputRef}
+                  multiple
+                  onChange={handleGalleryFiles}
+                  disabled={loading}
                 />
-              ))}
+
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {/* Existing gallery from DB */}
+                  {existingGallery.map((g, idx) => (
+                    <ImagePreview
+                      key={`existing-${idx}`}
+                      src={`${import.meta.env.VITE_API_URL}${g.url}`}
+                      onRemove={() => removeExistingGalleryAt(idx)}
+                      disabled={loading}
+                    />
+                  ))}
+
+                  {/* Newly selected gallery images */}
+                  {galleryPreviews.map((p, idx) => (
+                    <ImagePreview
+                      key={`new-${idx}`}
+                      src={p}
+                      onRemove={() => removeNewGalleryAt(idx)}
+                      disabled={loading}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <Button type="button" onClick={() => navigate(-1)} disabled={loading}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={loading}>
-            {loading
-              ? "Saving..."
-              : isEditing
-                ? "Update Activity"
-                : "Create Activity"}
-          </Button>
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button
+                type="button"
+                onClick={() => navigate(-1)}
+                disabled={loading}
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={loading} className="px-6 py-2.5">
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <svg
+                      className="animate-spin h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    {isEditing ? "Updating..." : "Creating..."}
+                  </span>
+                ) : isEditing ? (
+                  "Update Activity"
+                ) : (
+                  "Create Activity"
+                )}
+              </Button>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

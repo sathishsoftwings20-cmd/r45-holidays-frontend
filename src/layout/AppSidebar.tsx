@@ -2,7 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext"; // <-- new: get current user
-import { ChevronDownIcon, GridIcon, HorizontaLDots, PageIcon } from "../icons";
+import {
+  ChevronDownIcon,
+  GridIcon,
+  UserIcon,
+  BoxCubeIcon,
+  ListIcon,
+  TaskIcon,
+  CalenderIcon,
+  HorizontaLDots,
+} from "../icons";
+
 import { useSidebar } from "../context/SidebarContext";
 
 type SubItem = {
@@ -23,105 +33,95 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    icon: <GridIcon />,
     name: "Dashboard",
+    icon: <GridIcon />,
     path: "/admin-dashboard",
     allowedRoles: ["SuperAdmin", "Admin", "Staff", "User"],
   },
   {
     name: "User",
-    icon: <PageIcon />,
+    icon: <UserIcon />,
+    allowedRoles: ["SuperAdmin", "Admin"],
     subItems: [
       {
         name: "User Register",
         path: "/admin-dashboard/users/create",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin"],
       },
       {
         name: "All User",
         path: "/admin-dashboard/users/",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin"],
       },
     ],
-    allowedRoles: ["SuperAdmin", "Admin"], // staff cannot see User menu
   },
   {
     name: "Destination",
-    icon: <PageIcon />,
+    icon: <BoxCubeIcon />,
+    allowedRoles: ["SuperAdmin", "Admin", "Staff"],
     subItems: [
       {
-        name: "Add Destination ",
+        name: "Add Destination",
         path: "/admin-dashboard/destinations/create",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
       {
         name: "All Destinations",
         path: "/admin-dashboard/destinations/",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
     ],
-    allowedRoles: ["SuperAdmin", "Admin", "Staff"], // staff cannot see User menu
   },
   {
     name: "Cities",
-    icon: <PageIcon />,
+    icon: <ListIcon />,
+    allowedRoles: ["SuperAdmin", "Admin", "Staff"],
     subItems: [
       {
         name: "Add City",
         path: "/admin-dashboard/cities/create",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
       {
         name: "All Cities",
         path: "/admin-dashboard/cities/",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
     ],
-    allowedRoles: ["SuperAdmin", "Admin", "Staff"], // staff cannot see User menu
   },
   {
     name: "Activities",
-    icon: <PageIcon />,
+    icon: <TaskIcon />,
+    allowedRoles: ["SuperAdmin", "Admin", "Staff"],
     subItems: [
       {
         name: "Add Activity",
         path: "/admin-dashboard/activities/create",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
       {
         name: "All Activities",
         path: "/admin-dashboard/activities/",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
     ],
-    allowedRoles: ["SuperAdmin", "Admin", "Staff"], // staff cannot see User menu
   },
   {
     name: "Itinerary",
-    icon: <PageIcon />,
+    icon: <CalenderIcon />,
+    allowedRoles: ["SuperAdmin", "Admin", "Staff"],
     subItems: [
       {
         name: "Build Itinerary",
         path: "/admin-dashboard/itinerary/build",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
       {
         name: "All Itinerary",
         path: "/admin-dashboard/itinerary/",
-        pro: false,
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
     ],
-    allowedRoles: ["SuperAdmin", "Admin", "Staff"], // staff cannot see User menu
   },
 ];
 

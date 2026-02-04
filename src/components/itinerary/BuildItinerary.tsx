@@ -16,16 +16,7 @@ import Button from "../ui/button/Button";
 import { useToast } from "../../context/ToastContext";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
-import {
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Trash2,
-  Calendar,
-  MapPin,
-  Users,
-  Package,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2, MapPin } from "lucide-react";
 
 /* ---------- weight logic must match backend ---------- */
 function getActivityWeight(badge?: string) {
@@ -157,13 +148,18 @@ export default function BuildItinerary() {
             ? ((it.destination as any)?._id ?? "")
             : ((it.destination as string) ?? ""),
         );
+
+        // NORMALIZE selectedCityIds: support array of objects or ids
         setSelectedCityIds(
           Array.isArray(it.cities)
-            ? (it.cities as any[]).map((c) =>
-                typeof c === "object" ? c._id : c,
-              )
+            ? (it.cities as any[])
+                .map((c) =>
+                  typeof c === "object" ? (c._id ?? c.city?._id ?? "") : c,
+                )
+                .filter(Boolean)
             : [],
         );
+
         setTotalDays(it.totalDays ?? 7);
         if (it.user)
           setSelectedUserId(
@@ -188,15 +184,21 @@ export default function BuildItinerary() {
     if (!missing.length) return;
 
     missing.forEach(async (cityId) => {
+      if (!cityId) return; // guard: skip invalid ids
       setLoadingActivitiesFor((s) => ({ ...s, [cityId]: true }));
       try {
         const acts = await getAllActivities(cityId);
-        setActivitiesMap((m) => ({
-          ...m,
-          [cityId]: acts.filter((a) => (a.status ?? "draft") !== "deleted"),
-        }));
+        // only keep non-deleted activities
+        const filtered = (acts || []).filter(
+          (a) => (a.status ?? "draft") !== "deleted",
+        );
+
+        setActivitiesMap((m) => ({ ...m, [cityId]: filtered }));
+
         // Auto-expand city when activities load
-        setExpandedCities((prev) => [...prev, cityId]);
+        setExpandedCities((prev) =>
+          prev.includes(cityId) ? prev : [...prev, cityId],
+        );
       } catch (err) {
         console.error("Failed to load activities for city", cityId, err);
       } finally {
@@ -496,7 +498,17 @@ export default function BuildItinerary() {
 
           {selectedCityIds.map((cityId) => {
             const cityObj = cities.find((c) => c._id === cityId);
-            const acts = activitiesMap[cityId] ?? [];
+
+            // Defensive: only show activities whose activity.city matches this cityId
+            const rawActs = activitiesMap[cityId] ?? [];
+            const acts = rawActs.filter((a: Activity) => {
+              const actCityId =
+                typeof (a as any).city === "string"
+                  ? (a as any).city
+                  : ((a as any).city?._id ?? "");
+              return String(actCityId) === String(cityId);
+            });
+
             const isExpanded = expandedCities.includes(cityId);
 
             return (
@@ -648,8 +660,7 @@ export default function BuildItinerary() {
                                         }}
                                         disabled={!itinerary}
                                       >
-                                        <Plus className="w-4 h-4" />
-                                        Add
+                                        <Plus className="w-4 h-4" /> Add
                                       </button>
                                     </>
                                   )}
@@ -688,7 +699,6 @@ export default function BuildItinerary() {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
             <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-blue-600" />
               Trip Configuration
             </h3>
 
@@ -696,7 +706,6 @@ export default function BuildItinerary() {
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
                   <Label className="flex items-center gap-2 mb-2">
-                    <MapPin className="w-4 h-4" />
                     Destination
                   </Label>
                   <select
@@ -718,7 +727,6 @@ export default function BuildItinerary() {
 
                 <div>
                   <Label className="flex items-center gap-2 mb-2">
-                    <Package className="w-4 h-4" />
                     Duration
                   </Label>
                   <div className="mb-3">
@@ -738,26 +746,12 @@ export default function BuildItinerary() {
                       {PACKAGES.find((p) => p.value === totalDays)?.description}
                     </p>
                   </div>
-
-                  <div>
-                    <Label>Custom days</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={String(totalDays)}
-                      onChange={(e) =>
-                        setTotalDays(Number(e.target.value || 0))
-                      }
-                      className="mt-1"
-                    />
-                  </div>
                 </div>
               </div>
 
               {isAdmin && (
                 <div>
                   <Label className="flex items-center gap-2 mb-2">
-                    <Users className="w-4 h-4" />
                     Build for User
                   </Label>
                   <select
@@ -767,21 +761,17 @@ export default function BuildItinerary() {
                   >
                     <option value="">Select a user</option>
                     {users.map((u) => (
-                      <option key={u._id} value={u._id}>
+                      <option key={u._id} value={u._1d}>
                         {u.fullName || u.userName} — {u.email}
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-500 mt-2">
-                    Admins can build itineraries on behalf of users
-                  </p>
                 </div>
               )}
 
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <Label className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
                     Select Cities ({selectedCityIds.length} selected)
                   </Label>
                   {tooManyCities && (
@@ -895,21 +885,6 @@ export default function BuildItinerary() {
                 >
                   Reset
                 </Button>
-
-                {itinerary && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      navigate(
-                        `/admin-dashboard/itineraries/edit/${itinerary._id}`,
-                      )
-                    }
-                    className="ml-auto"
-                  >
-                    Open Full Editor
-                  </Button>
-                )}
               </div>
             </form>
           </div>
@@ -918,112 +893,156 @@ export default function BuildItinerary() {
           <ActivitiesPanel />
         </div>
 
-        {/* Right Column: Itinerary Preview */}
+        {/* Right Column: Itinerary Preview (now styled like Activity UI) */}
         <div className="lg:col-span-1">
           {itinerary && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm sticky top-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Itinerary Preview
-                </h3>
-                <span
-                  className={`px-3 py-1 rounded-full text-sm font-medium ${itinerary.status === "draft" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"}`}
-                >
-                  {itinerary.status}
-                </span>
-              </div>
+            <div className="w-full rounded-2xl border bg-white p-6">
+              <h2 className="text-xl font-semibold mb-1">Itinerary Preview</h2>
+              <p className="text-sm text-gray-500 mb-4">
+                Review & edit your itinerary draft
+              </p>
 
-              <div className="space-y-4 mb-6 max-h-[calc(100vh-300px)] overflow-y-auto pr-2">
-                {itinerary.days.map((d, idx) => (
-                  <div
-                    key={d._id ?? idx}
-                    className="border-l-4 border-blue-500 pl-4 py-3"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h4 className="font-semibold text-gray-900">
-                          Day {d.day}: {d.cityName ?? "Leisure/Travel"}
-                        </h4>
-                        <div className="text-sm text-gray-600 mt-1">
-                          Day cost: ₹
-                          {(d.totalDayCost ?? 0).toLocaleString("en-IN")}
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                        {Math.round(dayRemainingCapacity(d) * 100)}% free
-                      </div>
-                    </div>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-3">
+                  <div>
+                    <Label>Destination</Label>
+                    <Input
+                      value={
+                        typeof itinerary.destination === "string"
+                          ? itinerary.destination
+                          : (itinerary.destination as any)?.name || ""
+                      }
+                      disabled
+                    />
+                  </div>
 
-                    <div className="mt-3 space-y-2">
-                      {d.activities.length === 0 ? (
-                        <div className="text-sm text-gray-500 italic">
-                          No activities assigned yet
-                        </div>
-                      ) : (
-                        d.activities.map((a, ai) => (
+                  <div>
+                    <Label>Total Days</Label>
+                    <Input
+                      value={String(itinerary.totalDays ?? totalDays)}
+                      disabled
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Selected Cities</Label>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {(itinerary.cities || selectedCityIds).map((c: any) => {
+                        const id =
+                          typeof c === "string" ? c : (c._id ?? c.city?._id);
+                        const cityObj = cities.find((ct) => ct._id === id);
+                        const name =
+                          cityObj?.name ??
+                          (typeof c === "object" ? (c.name ?? "City") : id);
+                        return (
                           <div
-                            key={a.activityId + (a._id ?? "")}
-                            className="bg-gray-50 p-3 rounded-lg border border-gray-200"
+                            key={id}
+                            className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm"
                           >
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <div className="font-medium text-sm text-gray-900">
-                                  {a.name}
-                                </div>
-                                <div className="text-xs text-gray-500 mt-1">
-                                  {a.badge} • {a.startTime ?? "Time TBD"}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-gray-900">
-                                  ₹{(a.price ?? 0).toLocaleString("en-IN")}
-                                </span>
-                                <button
-                                  onClick={() => removeActivityFromDay(idx, ai)}
-                                  className="text-red-600 hover:text-red-800 p-1"
-                                  title="Remove activity"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
+                            {name}
                           </div>
-                        ))
-                      )}
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
-              </div>
 
-              <div className="border-t border-gray-200 pt-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="text-lg font-semibold text-gray-900">
-                    Total Cost
-                  </div>
-                  <div className="text-2xl font-bold text-green-600">
-                    ₹{(itinerary.totalCost ?? 0).toLocaleString("en-IN")}
+                  <div>
+                    <Label>Overview</Label>
+                    <div className="text-sm text-gray-700 mt-2">
+                      {itinerary.note ?? "No overview provided."}
+                    </div>
                   </div>
                 </div>
 
+                {/* Days list styled like activity cards */}
                 <div className="space-y-3">
-                  {editing && (
-                    <Button
-                      type="button"
-                      onClick={saveItineraryDraft}
-                      disabled={saving}
-                      className="w-full"
+                  {itinerary.days.map((d, idx) => (
+                    <div
+                      key={d._id ?? idx}
+                      className="p-3 rounded-lg border bg-gray-50"
                     >
-                      {saving ? "Saving..." : "💾 Save Draft Changes"}
-                    </Button>
-                  )}
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold">
+                              Day {d.day} — {d.cityName ?? "Leisure"}
+                            </h4>
+                            <span className="text-xs px-2 py-0.5 bg-white rounded text-gray-600">
+                              Day cost: ₹
+                              {(d.totalDayCost ?? 0).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {Math.round(dayRemainingCapacity(d) * 100)}% free
+                          </div>
+
+                          <div className="mt-3 space-y-2">
+                            {d.activities.length === 0 ? (
+                              <div className="text-sm text-gray-500 italic">
+                                No activities assigned yet
+                              </div>
+                            ) : (
+                              d.activities.map((a, ai) => (
+                                <div
+                                  key={a.activityId + (a._id ?? "")}
+                                  className="bg-white p-3 rounded-lg border border-gray-200 flex items-center justify-between"
+                                >
+                                  <div>
+                                    <div className="font-medium text-sm">
+                                      {a.name}
+                                    </div>
+                                    <div className="text-xs text-gray-500">
+                                      {a.badge} • {a.startTime ?? "Time TBD"}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    <div className="text-sm font-semibold">
+                                      ₹{(a.price ?? 0).toLocaleString("en-IN")}
+                                    </div>
+                                    <button
+                                      onClick={() =>
+                                        removeActivityFromDay(idx, ai)
+                                      }
+                                      className="text-red-600 hover:text-red-800 p-1"
+                                      title="Remove activity"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t">
                   <Button
                     type="button"
-                    onClick={() => {
-                      navigate(`/bookings/create?itineraryId=${itinerary._id}`);
-                    }}
-                    className="w-full bg-green-600 hover:bg-green-700"
+                    onClick={() => navigate(-1)}
+                    disabled={saving}
                   >
-                    🚀 Proceed to Booking
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={saveItineraryDraft}
+                    disabled={!editing || saving}
+                  >
+                    {saving ? "Saving..." : "Save Draft"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/bookings/create?itineraryId=${itinerary._id}`)
+                    }
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    Proceed to Booking
                   </Button>
                 </div>
               </div>

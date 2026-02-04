@@ -8,7 +8,7 @@ export default function Home() {
         title="Create Activity"
         description="Create new activity page"
       />
-      <div className="w-full">
+      <div className="space-y-6">
         <ActivitiesList />
       </div>
     </>

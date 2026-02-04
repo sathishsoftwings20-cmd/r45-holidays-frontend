@@ -6,9 +6,9 @@ export default function Home() {
     <>
       <PageMeta
         title="Create Destination"
-        description="Create new destination page"
+        description="Create new destination"
       />
-      <div className="w-full">
+      <div className="space-y-6">
         <AddDestination />
       </div>
     </>

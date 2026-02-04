@@ -9,7 +9,6 @@ export type User = {
   id: string;
   fullName: string;
   email: string;
-  userName: string;
   role: string;
   createdAt?: string;
   updatedAt?: string;
@@ -60,7 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setLoading(true);
     try {
       const apiUser = await authApi.login({
-        login: loginValue,
+        email: loginValue,
         password,
       });
 
@@ -76,7 +75,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         id: apiUser._id || "",
         fullName: apiUser.fullName || "",
         email: apiUser.email || "",
-        userName: apiUser.userName || "",
         role: apiUser.role || "Staff",
         createdAt: apiUser.createdAt,
         updatedAt: apiUser.updatedAt,
