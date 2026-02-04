@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "../ui/table";
 import Badge from "../ui/badge/Badge";
-import { PencilIcon } from "../../icons";
+import { PencilIcon, TaskIcon } from "../../icons";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -78,9 +78,16 @@ export default function ActivitiesList() {
     <div className="max-w-7xl mx-auto">
       {/* Gradient Header - Same style as other components */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Activity Management
-        </h2>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 rounded-lg bg-blue-100">
+            <TaskIcon className="w-6 h-6 text-blue-600" />
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">
+            Activity Management
+          </h2>
+        </div>
+
         <p className="text-gray-600">
           View and manage all activities. You can edit activities based on your
           permissions.

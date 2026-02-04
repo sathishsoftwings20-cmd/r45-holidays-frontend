@@ -10,7 +10,7 @@ import { useToast } from "../../context/ToastContext";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import FileInput from "../ui/form/FileInput";
-
+import { BoxCubeIcon, PencilIcon } from "../../icons";
 /* ---------------------- Types ---------------------- */
 type FormDestination = {
   name: string;
@@ -213,9 +213,20 @@ export default function AddDestination() {
     <div className="max-w-7xl mx-auto">
       {/* Gradient Header - Same style as other components */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          {isEditing ? "✏️ Edit Destination" : "🌍 Create New Destination"}
-        </h2>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 rounded-lg bg-blue-100">
+            {isEditing ? (
+              <PencilIcon className="w-6 h-6 text-blue-600" />
+            ) : (
+              <BoxCubeIcon className="w-6 h-6 text-blue-600" />
+            )}
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">
+            {isEditing ? "Edit Destination" : "Create New Destination"}
+          </h2>
+        </div>
+
         <p className="text-gray-600">
           {isEditing
             ? "Update destination details, status, and cover image."

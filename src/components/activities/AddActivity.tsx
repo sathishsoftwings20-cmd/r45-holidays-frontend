@@ -11,6 +11,7 @@ import Select from "../ui/form/Select";
 import FileInput from "../ui/form/FileInput";
 import ImagePreview from "../ui/images/ImagePreview";
 import { useToast } from "../../context/ToastContext";
+import { TaskIcon, PencilIcon } from "../../icons";
 
 import { getAllCities } from "../../api/cities.api";
 import {
@@ -394,9 +395,20 @@ export default function AddActivity() {
     <div className="max-w-7xl mx-auto">
       {/* Gradient Header - Same style as other components */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          {isEditing ? "✏️ Edit Activity" : "🎯 Create New Activity"}
-        </h2>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 rounded-lg bg-blue-100">
+            {isEditing ? (
+              <PencilIcon className="w-6 h-6 text-blue-600" />
+            ) : (
+              <TaskIcon className="w-6 h-6 text-blue-600" />
+            )}
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">
+            {isEditing ? "Edit Activity" : "Create New Activity"}
+          </h2>
+        </div>
+
         <p className="text-gray-600">
           {isEditing
             ? "Update activity details, images, and gallery."

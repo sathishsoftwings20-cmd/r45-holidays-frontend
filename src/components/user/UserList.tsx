@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "../ui/table";
 import Badge from "../ui/badge/Badge";
-import { PencilIcon } from "../../icons";
+import { GroupIcon, PencilIcon } from "../../icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext"; // Import useAuth to check current user
 
@@ -91,9 +91,14 @@ export default function UserList() {
     <div className="max-w-7xl mx-auto">
       {/* Gradient Header - Same style as BuildItinerary */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          User Management
-        </h2>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 rounded-lg bg-blue-100">
+            <GroupIcon className="w-6 h-6 text-blue-600" />
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">User Management</h2>
+        </div>
+
         <p className="text-gray-600">
           View and manage all users in the system. Manage permissions and user
           status.

@@ -16,6 +16,7 @@ import {
   getAllDestinations,
   // type Destination if you have one, otherwise use any
 } from "../../api/destination.api";
+import { BoxIcon, PencilIcon } from "../../icons";
 
 import {
   getCityById,
@@ -396,9 +397,20 @@ export default function AddCity() {
     <div className="max-w-7xl mx-auto">
       {/* Gradient Header - Same style as other components */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          {isEditing ? "✏️ Edit City" : "🏙️ Create New City"}
-        </h2>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 rounded-lg bg-blue-100">
+            {isEditing ? (
+              <PencilIcon className="w-6 h-6 text-blue-600" />
+            ) : (
+              <BoxIcon className="w-6 h-6 text-blue-600" />
+            )}
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">
+            {isEditing ? "Edit City" : "Create New City"}
+          </h2>
+        </div>
+
         <p className="text-gray-600">
           {isEditing
             ? "Update city details, packages, cover image, and gallery."
