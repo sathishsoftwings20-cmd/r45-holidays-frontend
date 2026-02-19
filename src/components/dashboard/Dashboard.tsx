@@ -8,21 +8,23 @@ import { getAllActivities } from "../../api/activities.api";
 import { getAllItineraries } from "../../api/itinerary.api";
 import { getAllUsers } from "../../api/user.api";
 
-// Icon imports (existing exports)
+// Lucide React icon imports
 import {
-  BoxCubeIcon,
-  ListIcon,
-  TaskIcon,
-  CalenderIcon,
-  UserIcon,
-  GridIcon,
-  TableIcon,
-  GroupIcon,
-  BoxIcon,
-  BoltIcon,
-  ShootingStarIcon,
-  FolderIcon,
-} from "../../icons";
+  Globe,
+  MapPin,
+  Activity,
+  Calendar,
+  Users,
+  RefreshCw,
+  Table,
+  Zap,
+  Sparkles,
+  PlusCircle,
+  List,
+  CheckSquare,
+  UserPlus,
+  Compass,
+} from "lucide-react";
 
 // Types for dashboard cards
 interface StatCard {
@@ -39,7 +41,7 @@ interface RecentItem {
   type: string;
   date: string;
   status?: string;
-  createdAt: string; // Added for proper sorting
+  createdAt: string; // ISO string for sorting
 }
 
 const Dashboard: React.FC = () => {
@@ -80,7 +82,7 @@ const Dashboard: React.FC = () => {
         users: users.length,
       });
 
-      // Prepare recent items from all data - take ALL items
+      // Prepare recent items with actual creation dates
       const allItems: RecentItem[] = [
         ...destinations.map((dest) => ({
           id: dest._id,
@@ -88,7 +90,7 @@ const Dashboard: React.FC = () => {
           type: "Destination",
           date: new Date(dest.createdAt).toLocaleDateString(),
           status: dest.status,
-          createdAt: dest.createdAt, // Keep ISO string for sorting
+          createdAt: dest.createdAt,
         })),
         ...cities.map((city) => ({
           id: city._id,
@@ -110,9 +112,9 @@ const Dashboard: React.FC = () => {
           id: itinerary._id || "",
           name: `Itinerary ${itinerary._id?.substring(0, 8) || ""}`,
           type: "Itinerary",
-          date: new Date().toLocaleDateString(),
+          date: new Date(itinerary.createdAt).toLocaleDateString(),
           status: itinerary.status,
-          createdAt: new Date().toISOString(), // Fallback for now
+          createdAt: itinerary.createdAt,
         })),
         ...users.map((user) => ({
           id: user._id,
@@ -148,40 +150,41 @@ const Dashboard: React.FC = () => {
     {
       title: "Destinations",
       count: stats.destinations,
-      icon: <BoxCubeIcon className="w-6 h-6" />,
+      icon: <Globe className="w-6 h-6" />,
       color: "bg-gradient-to-r from-blue-500 to-blue-600",
       link: "/admin-dashboard/destinations",
     },
     {
       title: "Cities",
       count: stats.cities,
-      icon: <ListIcon className="w-6 h-6" />,
+      icon: <MapPin className="w-6 h-6" />,
       color: "bg-gradient-to-r from-green-500 to-green-600",
       link: "/admin-dashboard/cities",
     },
     {
       title: "Activities",
       count: stats.activities,
-      icon: <TaskIcon className="w-6 h-6" />,
+      icon: <Activity className="w-6 h-6" />,
       color: "bg-gradient-to-r from-purple-500 to-purple-600",
       link: "/admin-dashboard/activities",
     },
     {
       title: "Itineraries",
       count: stats.itineraries,
-      icon: <CalenderIcon className="w-6 h-6" />,
+      icon: <Calendar className="w-6 h-6" />,
       color: "bg-gradient-to-r from-orange-500 to-orange-600",
       link: "/admin-dashboard/itineraries",
     },
     {
       title: "Users",
       count: stats.users,
-      icon: <UserIcon className="w-6 h-6" />,
+      icon: <Users className="w-6 h-6" />,
       color: "bg-gradient-to-r from-pink-500 to-pink-600",
       link: "/admin-dashboard/users",
     },
   ];
 
+  // ✅ Updated status badge function covering all entity types
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case "published":
@@ -202,10 +205,34 @@ const Dashboard: React.FC = () => {
             Deleted
           </span>
         );
+      case "confirmed":
+        return (
+          <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+            Confirmed
+          </span>
+        );
+      case "booked":
+        return (
+          <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+            Booked
+          </span>
+        );
+      case "active":
+        return (
+          <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+            Active
+          </span>
+        );
+      case "inactive":
+        return (
+          <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded-full">
+            Inactive
+          </span>
+        );
       default:
         return (
           <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded-full">
-            Unknown
+            {status || "Unknown"}
           </span>
         );
     }
@@ -229,17 +256,9 @@ const Dashboard: React.FC = () => {
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
           >
-            <GridIcon className="w-4 h-4" />
+            <RefreshCw className="w-4 h-4" />
             Refresh
           </button>
-          <span className="text-sm text-gray-500">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </span>
         </div>
       </div>
 
@@ -274,7 +293,7 @@ const Dashboard: React.FC = () => {
 
       {/* Recent Activity & Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Items Table - Now shows only 5 items */}
+        {/* Recent Items Table */}
         <div className="bg-white rounded-2xl border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-gray-900">
@@ -338,7 +357,7 @@ const Dashboard: React.FC = () => {
               ))
             ) : (
               <div className="text-center py-8 text-gray-500">
-                <TableIcon className="w-12 h-12 mx-auto text-gray-300" />
+                <Table className="w-12 h-12 mx-auto text-gray-300" />
                 <p className="mt-2">No recent activity found</p>
                 <p className="text-sm mt-1">
                   Start by creating your first item!
@@ -348,7 +367,7 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Actions */}
+        {/* Quick Actions (unchanged) */}
         <div className="space-y-6">
           <div className="bg-white rounded-2xl border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">
@@ -362,7 +381,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-blue-100 p-2 rounded-lg group-hover:bg-blue-200">
-                    <BoxIcon className="w-5 h-5 text-blue-600" />
+                    <PlusCircle className="w-5 h-5 text-blue-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">Add City</p>
@@ -378,7 +397,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-purple-100 p-2 rounded-lg group-hover:bg-purple-200">
-                    <BoltIcon className="w-5 h-5 text-purple-600" />
+                    <Zap className="w-5 h-5 text-purple-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">Add Activity</p>
@@ -394,7 +413,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-orange-100 p-2 rounded-lg group-hover:bg-orange-200">
-                    <TaskIcon className="w-5 h-5 text-orange-600" />
+                    <CheckSquare className="w-5 h-5 text-orange-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">Build Itinerary</p>
@@ -410,7 +429,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-pink-100 p-2 rounded-lg group-hover:bg-pink-200">
-                    <UserIcon className="w-5 h-5 text-pink-600" />
+                    <UserPlus className="w-5 h-5 text-pink-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">Add User</p>
@@ -426,7 +445,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-indigo-100 p-2 rounded-lg group-hover:bg-indigo-200">
-                    <ShootingStarIcon className="w-5 h-5 text-indigo-600" />
+                    <Sparkles className="w-5 h-5 text-indigo-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">Add Destination</p>
@@ -442,7 +461,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-teal-100 p-2 rounded-lg group-hover:bg-teal-200">
-                    <ListIcon className="w-5 h-5 text-teal-600" />
+                    <List className="w-5 h-5 text-teal-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">All Itineraries</p>
@@ -458,7 +477,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-emerald-100 p-2 rounded-lg group-hover:bg-emerald-200">
-                    <GroupIcon className="w-5 h-5 text-emerald-600" />
+                    <Users className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">All Users</p>
@@ -474,7 +493,7 @@ const Dashboard: React.FC = () => {
               >
                 <div className="flex items-center">
                   <div className="bg-sky-100 p-2 rounded-lg group-hover:bg-sky-200">
-                    <FolderIcon className="w-5 h-5 text-sky-600" />
+                    <Compass className="w-5 h-5 text-sky-600" />
                   </div>
                   <div className="ml-3">
                     <p className="font-medium text-gray-900">

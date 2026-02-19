@@ -6,8 +6,8 @@ export default function UserListPage() {
   return (
     <>
       <PageMeta
-        title="Destination Management"
-        description="Destination management page"
+        title="Destinations - R45 Holidays Admin"
+        description="Manage all destinations – view, edit, and organize travel destinations."
       />
       <div className="space-y-6">
         <DestinationList />

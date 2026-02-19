@@ -5,8 +5,8 @@ export default function ActivitiesListPage() {
   return (
     <>
       <PageMeta
-        title="Activities Management"
-        description="Activities management page"
+        title="Activities - R45 Holidays Admin"
+        description="Add a new activity with pricing, inclusions, exclusions, and gallery."
       />
       <div className="space-y-6">
         <AddActivity />

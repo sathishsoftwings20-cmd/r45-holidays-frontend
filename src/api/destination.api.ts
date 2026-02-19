@@ -1,16 +1,12 @@
-// src/api/user.api.ts
+// src/api/destination.api.ts
 import api from "../api/api";
 import axios from "axios";
 
-/**
- * Shared User type — keep fields minimal and add more as your backend returns them
- * Use `Record<string, unknown>` for any extra dynamic fields (safer than `any`)
- */
-export interface UserBase {
+export interface DestinationBase {
   _id: string;
   destinationId: string;
   name: string;
-  badge: "In Season"| "Honeymoon"| "Family"|"Trending";
+  badge: "In Season" | "Honeymoon" | "Family" | "Trending";
   shortDescription?: string;
   status: "draft" | "published" | "deleted";
   coverImage?: string | null;
@@ -21,7 +17,7 @@ export interface UserBase {
 }
 
 /** If you want to allow extra dynamic fields, use this */
-export type User = UserBase & Record<string, unknown>;
+export type Destination = DestinationBase & Record<string, unknown>;
 
 /* ------------------------- Error helper ------------------------------- */
 
@@ -43,8 +39,10 @@ function extractErrorMessage(err: unknown): string {
       const maybeMessage = data["message"];
       const maybeError = data["error"];
 
-      if (typeof maybeMessage === "string" && maybeMessage.length) return maybeMessage;
-      if (typeof maybeError === "string" && maybeError.length) return maybeError;
+      if (typeof maybeMessage === "string" && maybeMessage.length)
+        return maybeMessage;
+      if (typeof maybeError === "string" && maybeError.length)
+        return maybeError;
     }
 
     // fallback to axios message
@@ -64,9 +62,9 @@ function extractErrorMessage(err: unknown): string {
 /* ----------------------------- API Calls ------------------------------- */
 
 /** GET /api/destination */
-export async function getAllDestinations(): Promise<User[]> {
+export async function getAllDestinations(): Promise<Destination[]> {
   try {
-    const res = await api.get<User[]>("/destinations");
+    const res = await api.get<Destination[]>("/destinations");
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -74,9 +72,9 @@ export async function getAllDestinations(): Promise<User[]> {
 }
 
 /** GET /api/destinations/:id */
-export async function getDestinationsById(id: string): Promise<User> {
+export async function getDestinationsById(id: string): Promise<Destination> {
   try {
-    const res = await api.get<User>(`/destinations/${id}`);
+    const res = await api.get<Destination>(`/destinations/${id}`);
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -84,9 +82,11 @@ export async function getDestinationsById(id: string): Promise<User> {
 }
 
 /** POST /api/destinations — admin create destinations */
-export async function createDestination(payload: Partial<User>): Promise<User> {
+export async function createDestination(
+  payload: Partial<Destination>,
+): Promise<Destination> {
   try {
-    const res = await api.post<User>("/destinations", payload);
+    const res = await api.post<Destination>("/destinations", payload);
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -94,28 +94,36 @@ export async function createDestination(payload: Partial<User>): Promise<User> {
 }
 
 /** PUT /api/destinations/:id */
-export async function updateDestination(id: string, payload: Partial<User>): Promise<User> {
+export async function updateDestination(
+  id: string,
+  payload: Partial<Destination>,
+): Promise<Destination> {
   try {
-    const res = await api.put<User>(`/destinations/${id}`, payload);
+    const res = await api.put<Destination>(`/destinations/${id}`, payload);
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
 
-
-
 /** POST /api/destinations/:id/cover-image */
-export async function uploadCoverImage(id: string, file: File): Promise<User> {
+export async function uploadCoverImage(
+  id: string,
+  file: File,
+): Promise<Destination> {
   try {
     const formData = new FormData();
     formData.append("coverImage", file);
 
-    const res = await api.post<User>(`/destinations/${id}/cover-image`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
+    const res = await api.post<Destination>(
+      `/destinations/${id}/cover-image`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       },
-    });
+    );
 
     return res.data;
   } catch (err) {
@@ -124,15 +132,14 @@ export async function uploadCoverImage(id: string, file: File): Promise<User> {
 }
 
 /** DELETE /api/destinations/:id */
-export async function deleteDestination(id: string): Promise<User> {
+export async function deleteDestination(id: string): Promise<Destination> {
   try {
-    const res = await api.delete<User>(`/destinations/${id}`);
+    const res = await api.delete<Destination>(`/destinations/${id}`);
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
-
 
 /* ----------------------------- Default export -------------------------- */
 

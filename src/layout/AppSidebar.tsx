@@ -11,6 +11,7 @@ import {
   TaskIcon,
   CalenderIcon,
   HorizontaLDots,
+  DollarLineIcon,
 } from "../icons";
 
 import { useSidebar } from "../context/SidebarContext";
@@ -36,7 +37,7 @@ const navItems: NavItem[] = [
     name: "Dashboard",
     icon: <GridIcon />,
     path: "/admin-dashboard",
-    allowedRoles: ["SuperAdmin", "Admin", "Staff", "User"],
+    allowedRoles: ["SuperAdmin", "Admin", "Staff"],
   },
   {
     name: "User",
@@ -113,15 +114,38 @@ const navItems: NavItem[] = [
     subItems: [
       {
         name: "Build Itinerary",
-        path: "/admin-dashboard/itinerary/build",
+        path: "/admin-dashboard/itineraries/build",
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
       {
         name: "All Itinerary",
-        path: "/admin-dashboard/itinerary/",
+        path: "/admin-dashboard/itineraries/",
         allowedRoles: ["SuperAdmin", "Admin", "Staff"],
       },
     ],
+  },
+  {
+    name: "Bookings",
+    icon: <CalenderIcon className="w-5 h-5" />,
+    allowedRoles: ["SuperAdmin", "Admin", "Staff", "User"],
+    subItems: [
+      {
+        name: "All Bookings",
+        path: "/admin-dashboard/bookings",
+        allowedRoles: ["SuperAdmin", "Admin", "Staff", "User"],
+      },
+      {
+        name: "Create Booking",
+        path: "/admin-dashboard/bookings/create",
+        allowedRoles: ["SuperAdmin", "Admin", "Staff", "User"],
+      },
+    ],
+  },
+  {
+    name: "Currency Settings",
+    icon: <DollarLineIcon />,
+    path: "/admin-dashboard/currency-settings",
+    allowedRoles: ["SuperAdmin", "Admin"],
   },
 ];
 

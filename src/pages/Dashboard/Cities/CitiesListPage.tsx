@@ -6,8 +6,8 @@ export default function UserListPage() {
   return (
     <>
       <PageMeta
-        title="Cities Management"
-        description="Cities management page"
+        title="Cities - R45 Holidays Admin"
+        description="Manage all cities – view, edit, and organize cities under destinations."
       />
       <div className="space-y-6">
         <CitiesList />

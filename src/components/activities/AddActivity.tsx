@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
@@ -14,6 +13,7 @@ import { useToast } from "../../context/ToastContext";
 import { TaskIcon, PencilIcon } from "../../icons";
 
 import { getAllCities } from "../../api/cities.api";
+import { getCurrencyConfig } from "../../api/currency.api";
 import {
   createActivity,
   getActivityById,
@@ -22,6 +22,7 @@ import {
   uploadActivityGallery,
   deleteActivityGalleryImage,
   GalleryImage,
+  Transfer,
 } from "../../api/activities.api";
 
 /* =========================
@@ -36,12 +37,12 @@ type FormActivity = {
   city: string;
   badge: Badge;
   status: Status;
-
   price: number;
   startTime?: string;
   description?: string;
   inclusion: string[];
   exclusion: string[];
+  transfer: Transfer[]; // INR only, USD preview computed live
 };
 
 /* =========================
@@ -58,6 +59,7 @@ const defaultForm: FormActivity = {
   description: "",
   inclusion: [],
   exclusion: [],
+  transfer: [],
 };
 
 /* =========================
@@ -76,6 +78,15 @@ export default function AddActivity() {
   const [form, setForm] = useState<FormActivity>(defaultForm);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Currency config for preview
+  const [currencyConfig, setCurrencyConfig] = useState<{
+    rate: number;
+    percentage: number;
+  }>({
+    rate: 0.012,
+    percentage: 0,
+  });
 
   /* -------------------------
      Cities dropdown
@@ -112,17 +123,29 @@ export default function AddActivity() {
     mounted.current = true;
     return () => {
       mounted.current = false;
-
-      // revoke object URLs
       if (coverPreview?.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
       galleryPreviews.forEach((u) => {
         if (u.startsWith("blob:")) URL.revokeObjectURL(u);
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coverPreview, galleryPreviews]);
+
+  // Load currency config
+  useEffect(() => {
+    (async () => {
+      try {
+        const config = await getCurrencyConfig();
+        setCurrencyConfig({
+          rate: config.lastRate || 0.012,
+          percentage: config.conversionPercentage || 0,
+        });
+      } catch (err) {
+        console.error("Failed to load currency config", err);
+      }
+    })();
   }, []);
 
-  /* Load cities */
+  // Load cities
   useEffect(() => {
     (async () => {
       setLoadingCities(true);
@@ -137,7 +160,7 @@ export default function AddActivity() {
     })();
   }, []);
 
-  /* Load activity if edit */
+  // Load activity if edit
   useEffect(() => {
     if (!id) return;
 
@@ -152,16 +175,23 @@ export default function AddActivity() {
             typeof activity.city === "object"
               ? activity.city._id
               : String(activity.city),
-          badge: (activity.badge as Badge) ?? "Qurate Day",
-          status: activity.status ?? "draft",
-          price: activity.price ?? 0,
-          startTime: activity.startTime ?? "",
-          description: activity.description ?? "",
+          badge: activity.badge,
+          status: activity.status,
+          price: activity.price,
+          startTime: activity.startTime || "",
+          description: activity.description || "",
           inclusion: Array.isArray(activity.inclusion)
             ? activity.inclusion
             : [],
           exclusion: Array.isArray(activity.exclusion)
             ? activity.exclusion
+            : [],
+          transfer: Array.isArray(activity.transfer)
+            ? activity.transfer.map((t) => ({
+                type: t.type,
+                vehicleType: t.vehicleType,
+                price: t.price,
+              }))
             : [],
         });
 
@@ -171,6 +201,7 @@ export default function AddActivity() {
         }
 
         setExistingGallery(activity.gallery ?? []);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (err) {
         showToast({
           variant: "error",
@@ -191,21 +222,22 @@ export default function AddActivity() {
     setForm((prev) => ({ ...prev, ...patch }));
   };
 
+  // Compute USD preview using live rate + admin percentage
+  const computeUSDPreview = (inr: number) => {
+    const usd = inr * currencyConfig.rate;
+    const final = usd * (1 + currencyConfig.percentage / 100);
+    return final.toFixed(2);
+  };
+
   /* Cover */
   const handleCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
 
-    // revoke previous blob if any
-    if (coverPreview?.startsWith("blob:")) {
-      URL.revokeObjectURL(coverPreview);
-    }
-
+    if (coverPreview?.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
     const url = URL.createObjectURL(f);
     setCoverFile(f);
     setCoverPreview(url);
-
-    // reset input so same file can be reselected later
     if (coverInputRef.current) coverInputRef.current.value = "";
   };
 
@@ -219,14 +251,12 @@ export default function AddActivity() {
     setGalleryFiles((p) => [...p, ...files]);
     setGalleryPreviews((p) => [...p, ...urls]);
 
-    // reset input so same files can be reselected
     if (galleryInputRef.current) galleryInputRef.current.value = "";
   };
 
   const removeNewGalleryAt = (i: number) => {
     const url = galleryPreviews[i];
     if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
-
     setGalleryFiles((p) => p.filter((_, idx) => idx !== i));
     setGalleryPreviews((p) => p.filter((_, idx) => idx !== i));
   };
@@ -235,9 +265,7 @@ export default function AddActivity() {
     if (!id) return;
     try {
       const updatedGallery = await deleteActivityGalleryImage(id, index);
-      // API returns updated gallery array (activities.api.ts implemented that)
       setExistingGallery(updatedGallery);
-
       showToast({
         variant: "success",
         title: "Removed",
@@ -251,7 +279,6 @@ export default function AddActivity() {
           (err.response as any)?.data?.error ||
           err.message;
       } else if (err instanceof Error) msg = err.message;
-
       showToast({ variant: "error", title: "Error", message: msg });
     }
   };
@@ -259,11 +286,7 @@ export default function AddActivity() {
   const addInclusion = () => {
     const value = inclusionInput.trim();
     if (!value) return;
-
-    setForm((p) => ({
-      ...p,
-      inclusion: [...p.inclusion, value],
-    }));
+    setForm((p) => ({ ...p, inclusion: [...p.inclusion, value] }));
     setInclusionInput("");
   };
 
@@ -277,11 +300,7 @@ export default function AddActivity() {
   const addExclusion = () => {
     const value = exclusionInput.trim();
     if (!value) return;
-
-    setForm((p) => ({
-      ...p,
-      exclusion: [...p.exclusion, value],
-    }));
+    setForm((p) => ({ ...p, exclusion: [...p.exclusion, value] }));
     setExclusionInput("");
   };
 
@@ -289,6 +308,39 @@ export default function AddActivity() {
     setForm((p) => ({
       ...p,
       exclusion: p.exclusion.filter((_, i) => i !== index),
+    }));
+  };
+
+  /* ---------------------- Transfer management ---------------------- */
+  const MAX_DAYS = 14;
+  const addTransfer = () => {
+    setForm((prev) => {
+      if ((prev.transfer?.length ?? 0) >= MAX_DAYS) return prev;
+      const existing = prev.transfer ?? [];
+      const defaultPrice = existing.length
+        ? Number(existing[existing.length - 1].price || 0)
+        : 0;
+      const newTransfer: Transfer = {
+        type: "Airport Pickup",
+        vehicleType: "Sedan",
+        price: defaultPrice,
+      };
+      return { ...prev, transfer: [...existing, newTransfer] };
+    });
+  };
+
+  const updateTransfer = (idx: number, patch: Partial<Transfer>) => {
+    setForm((prev) => {
+      const tr = (prev.transfer ?? []).slice();
+      tr[idx] = { ...tr[idx], ...patch } as Transfer;
+      return { ...prev, transfer: tr };
+    });
+  };
+
+  const removeTransfer = (idx: number) => {
+    setForm((prev) => ({
+      ...prev,
+      transfer: (prev.transfer ?? []).filter((_, i) => i !== idx),
     }));
   };
 
@@ -300,8 +352,12 @@ export default function AddActivity() {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = "Name required";
     if (!form.city) errs.city = "City required";
-    if (form.price === undefined || Number.isNaN(form.price) || form.price <= 0)
-      errs.price = "Price must be greater than 0";
+
+    (form.transfer ?? []).forEach((t, i) => {
+      if (typeof t.price !== "number" || t.price < 0) {
+        errs[`transfer.${i}.price`] = "Price must be >= 0";
+      }
+    });
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -316,11 +372,10 @@ export default function AddActivity() {
     if (!validate() || loading) return;
 
     setLoading(true);
-
     try {
       let activityId = id;
 
-      const payload: Partial<FormActivity> & { price: number } = {
+      const payload: any = {
         name: form.name,
         city: form.city,
         badge: form.badge,
@@ -330,10 +385,11 @@ export default function AddActivity() {
         description: form.description,
         inclusion: form.inclusion,
         exclusion: form.exclusion,
+        transfer: form.transfer,
       };
 
       if (!id) {
-        const created = await createActivity(payload as any);
+        const created = await createActivity(payload);
         activityId = created._id;
         showToast({
           variant: "success",
@@ -341,7 +397,7 @@ export default function AddActivity() {
           message: "Activity created",
         });
       } else {
-        await updateActivity(id, payload as any);
+        await updateActivity(id, payload);
         showToast({
           variant: "success",
           title: "Updated",
@@ -349,11 +405,9 @@ export default function AddActivity() {
         });
       }
 
-      // Upload files if any (cover first, then gallery)
       if (coverFile && activityId) {
         await uploadActivityCoverImage(activityId, coverFile);
       }
-
       if (galleryFiles.length && activityId) {
         await uploadActivityGallery(activityId, galleryFiles);
       }
@@ -367,7 +421,6 @@ export default function AddActivity() {
           (err.response as any)?.data?.error ||
           err.message;
       } else if (err instanceof Error) msg = err.message;
-
       showToast({ variant: "error", title: "Error", message: msg });
     } finally {
       if (mounted.current) setLoading(false);
@@ -391,9 +444,24 @@ export default function AddActivity() {
     { value: "Qurate Day", label: "Qurate Day" },
   ];
 
+  const transferTypeOptions = [
+    { value: "Airport Pickup", label: "Airport Pickup" },
+    { value: "Airport Drop", label: "Airport Drop" },
+    { value: "Intercity Transfer", label: "Intercity Transfer" },
+    { value: "Local Transport", label: "Local Transport" },
+  ];
+
+  const vehicleTypeOptions = [
+    { value: "Sedan", label: "Sedan" },
+    { value: "SUV", label: "SUV" },
+    { value: "Tempo Traveller", label: "Tempo Traveller" },
+    { value: "Bus", label: "Bus" },
+    { value: "Private Cab", label: "Private Cab" },
+  ];
+
   return (
     <div className="max-w-7xl mx-auto">
-      {/* Gradient Header - Same style as other components */}
+      {/* Gradient Header */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 rounded-lg bg-blue-100">
@@ -403,12 +471,10 @@ export default function AddActivity() {
               <TaskIcon className="w-6 h-6 text-blue-600" />
             )}
           </div>
-
           <h2 className="text-2xl font-bold text-gray-900">
             {isEditing ? "Edit Activity" : "Create New Activity"}
           </h2>
         </div>
-
         <p className="text-gray-600">
           {isEditing
             ? "Update activity details, images, and gallery."
@@ -420,6 +486,7 @@ export default function AddActivity() {
         <div className="w-full rounded-2xl border border-gray-200 bg-white p-6">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Name */}
               <div>
                 <Label>Name *</Label>
                 <Input
@@ -434,6 +501,7 @@ export default function AddActivity() {
                 )}
               </div>
 
+              {/* City */}
               <div>
                 <Label>City *</Label>
                 <Select
@@ -447,6 +515,7 @@ export default function AddActivity() {
                 )}
               </div>
 
+              {/* Badge */}
               <div>
                 <Label>Badge</Label>
                 <Select
@@ -457,6 +526,7 @@ export default function AddActivity() {
                 />
               </div>
 
+              {/* Status */}
               <div>
                 <Label>Status</Label>
                 <Select
@@ -467,15 +537,19 @@ export default function AddActivity() {
                 />
               </div>
 
+              {/* Price (INR) */}
               <div>
-                <Label>Price (INR) *</Label>
+                <div className="flex items-center justify-between">
+                  <Label>Price (INR) *</Label>
+                  <span className="text-xs text-gray-500">
+                    ≈ ${computeUSDPreview(form.price)} USD
+                  </span>
+                </div>
                 <Input
                   type="number"
                   value={form.price}
                   onChange={(e) =>
-                    setField({
-                      price: Number(parseFloat(e.target.value || "0")),
-                    })
+                    setField({ price: Number(e.target.value || 0) })
                   }
                   disabled={loading}
                   placeholder="Enter price"
@@ -486,6 +560,7 @@ export default function AddActivity() {
                 )}
               </div>
 
+              {/* Start Time */}
               <div>
                 <Label>Start Time</Label>
                 <Input
@@ -497,6 +572,7 @@ export default function AddActivity() {
                 />
               </div>
 
+              {/* Description */}
               <div className="md:col-span-2">
                 <Label>Description</Label>
                 <textarea
@@ -509,7 +585,9 @@ export default function AddActivity() {
                 />
               </div>
 
+              {/* Inclusion / Exclusion */}
               <div className="md:col-span-2 grid md:grid-cols-2 gap-4">
+                {/* Inclusion */}
                 <div>
                   <Label>Inclusion</Label>
                   <div className="flex gap-2 mb-2">
@@ -532,7 +610,6 @@ export default function AddActivity() {
                       +
                     </Button>
                   </div>
-
                   <ul className="mt-2 space-y-2">
                     {form.inclusion.map((item, i) => (
                       <li
@@ -553,6 +630,7 @@ export default function AddActivity() {
                   </ul>
                 </div>
 
+                {/* Exclusion */}
                 <div>
                   <Label>Exclusion</Label>
                   <div className="flex gap-2 mb-2">
@@ -575,7 +653,6 @@ export default function AddActivity() {
                       +
                     </Button>
                   </div>
-
                   <ul className="mt-2 space-y-2">
                     {form.exclusion.map((item, i) => (
                       <li
@@ -597,6 +674,94 @@ export default function AddActivity() {
                 </div>
               </div>
 
+              {/* Transfers Section */}
+              <div className="md:col-span-2">
+                <Label>Transfers</Label>
+                <div className="grid grid-cols-1 gap-3">
+                  {(form.transfer ?? []).map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="relative rounded-xl border bg-gray-50 p-4 space-y-3"
+                    >
+                      <Button
+                        type="button"
+                        onClick={() => removeTransfer(idx)}
+                        disabled={loading}
+                        variant="outline"
+                        className="absolute top-2 right-2 text-xs px-2 py-1"
+                      >
+                        ✕
+                      </Button>
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        <div>
+                          <Label className="text-xs">Transfer Type</Label>
+                          <Select
+                            options={transferTypeOptions}
+                            value={t.type}
+                            onChange={(val: any) =>
+                              updateTransfer(idx, { type: val })
+                            }
+                            disabled={loading}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Vehicle</Label>
+                          <Select
+                            options={vehicleTypeOptions}
+                            value={t.vehicleType}
+                            onChange={(val: any) =>
+                              updateTransfer(idx, { vehicleType: val })
+                            }
+                            disabled={loading}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Price (INR)</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={t.price}
+                            onChange={(e) =>
+                              updateTransfer(idx, {
+                                price: Number(e.target.value) || 0,
+                              })
+                            }
+                            disabled={loading}
+                          />
+                          {errors[`transfer.${idx}.price`] && (
+                            <p className="text-xs text-red-600">
+                              {errors[`transfer.${idx}.price`]}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <Label className="text-xs">USD (approx)</Label>
+                          <div className="text-sm">
+                            ${computeUSDPreview(t.price)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="mt-2">
+                    <Button
+                      type="button"
+                      onClick={addTransfer}
+                      disabled={
+                        loading || (form.transfer?.length ?? 0) >= MAX_DAYS
+                      }
+                    >
+                      Add Transfer
+                    </Button>
+                    <span className="text-xs text-gray-500 ml-3">
+                      Add common transport charges (pickup, drop, local,
+                      intercity)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cover Image */}
               <div className="md:col-span-2">
                 <Label>Cover Image</Label>
                 <FileInput
@@ -627,6 +792,7 @@ export default function AddActivity() {
                 )}
               </div>
 
+              {/* Gallery */}
               <div className="md:col-span-2">
                 <Label>Gallery (multiple)</Label>
                 <FileInput
@@ -635,9 +801,7 @@ export default function AddActivity() {
                   onChange={handleGalleryFiles}
                   disabled={loading}
                 />
-
                 <div className="mt-3 flex flex-wrap gap-3">
-                  {/* Existing gallery from DB */}
                   {existingGallery.map((g, idx) => (
                     <ImagePreview
                       key={`existing-${idx}`}
@@ -646,8 +810,6 @@ export default function AddActivity() {
                       disabled={loading}
                     />
                   ))}
-
-                  {/* Newly selected gallery images */}
                   {galleryPreviews.map((p, idx) => (
                     <ImagePreview
                       key={`new-${idx}`}
@@ -660,6 +822,7 @@ export default function AddActivity() {
               </div>
             </div>
 
+            {/* Form Actions */}
             <div className="flex justify-end gap-3 pt-4 border-t">
               <Button
                 type="button"
@@ -684,7 +847,7 @@ export default function AddActivity() {
                         r="10"
                         stroke="currentColor"
                         strokeWidth="4"
-                      ></circle>
+                      />
                       <path
                         className="opacity-75"
                         fill="currentColor"

@@ -1,4 +1,4 @@
-// src/api/activities.api.ts
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import api from "./api";
 import axios from "axios";
 
@@ -27,33 +27,39 @@ export interface CityRef {
   destination?: string;
 }
 
+export interface Transfer {
+  type:
+    | "Airport Pickup"
+    | "Airport Drop"
+    | "Intercity Transfer"
+    | "Local Transport";
+  vehicleType: "Sedan" | "SUV" | "Tempo Traveller" | "Bus" | "Private Cab";
+  price: number; // INR
+  usdPrice?: number; // computed on‑the‑fly
+}
+
 export interface Activity {
   _id: string;
   activityId: string;
-
   name: string;
   slug: string;
-
   startTime?: string;
   duration?: string;
-
   description?: string;
   inclusion?: string[];
   exclusion?: string[];
-
-  price: number;
-
+  price: number; // INR only
+  usdPrice?: number; // injected by backend
   badge: ActivityBadge;
-
   status: ActivityStatus;
   publishedAt?: string;
-
   city: CityRef | string;
-
   coverImage?: string;
-
   gallery: GalleryImage[];
-
+  transfer: Transfer[];
+  // ✅ ADDED FLIGHT FIELDS
+  isFlight: boolean;
+  flightType?: "departure" | "return" | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,16 +72,17 @@ export type CreateActivityPayload = {
   name: string;
   city: string;
   price: number;
-
   startTime?: string;
   duration?: string;
   description?: string;
   inclusion?: string[];
   exclusion?: string[];
-
   badge?: ActivityBadge;
   status?: ActivityStatus;
   gallery?: GalleryImage[];
+  transfer?: Transfer[];
+  isFlight?: boolean;
+  flightType?: "departure" | "return" | null;
 };
 
 export type UpdateActivityPayload = Partial<CreateActivityPayload>;
@@ -88,7 +95,6 @@ function extractErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
     return (
       err.response?.data?.message ||
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (err.response?.data as any)?.error ||
       err.message
     );
@@ -101,10 +107,6 @@ function extractErrorMessage(err: unknown): string {
    API Calls
 ========================= */
 
-/**
- * Fetch all activities.
- * Optional: pass cityId to filter by city.
- */
 export async function getAllActivities(cityId?: string): Promise<Activity[]> {
   try {
     const res = await api.get<Activity[]>("/activities", {
@@ -130,7 +132,6 @@ export async function createActivity(
 ): Promise<Activity> {
   try {
     const res = await api.post<{ activity: Activity }>("/activities", payload);
-    // backend returns { message, activity }
     return res.data.activity;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -142,8 +143,10 @@ export async function updateActivity(
   payload: UpdateActivityPayload,
 ): Promise<Activity> {
   try {
-    const res = await api.put<{ activity: Activity }>(`/activities/${id}`, payload);
-    // backend returns { message, activity }
+    const res = await api.put<{ activity: Activity }>(
+      `/activities/${id}`,
+      payload,
+    );
     return res.data.activity;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -165,7 +168,6 @@ export async function uploadActivityCoverImage(
         headers: { "Content-Type": "multipart/form-data" },
       },
     );
-
     return res.data.coverImage;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -187,18 +189,12 @@ export async function uploadActivityGallery(
         headers: { "Content-Type": "multipart/form-data" },
       },
     );
-
     return res.data.gallery;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
 
-/**
- * Delete a gallery image by its index on the server.
- * Backend route: DELETE /activities/:id/gallery/:index
- * Returns the updated gallery array.
- */
 export async function deleteActivityGalleryImage(
   id: string,
   index: number,
@@ -207,7 +203,6 @@ export async function deleteActivityGalleryImage(
     const res = await api.delete<{ gallery: GalleryImage[] }>(
       `/activities/${id}/gallery/${index}`,
     );
-    // expecting backend to return updated gallery (adjust if backend returns different shape)
     return res.data.gallery;
   } catch (err) {
     throw new Error(extractErrorMessage(err));

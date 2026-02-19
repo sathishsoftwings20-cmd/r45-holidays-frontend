@@ -30,10 +30,6 @@ export default function SignInForm() {
       });
       return;
     }
-    console.log("LOGIN PAYLOAD:", {
-      login: loginValue.trim(),
-      password,
-    });
 
     setBusy(true);
     try {

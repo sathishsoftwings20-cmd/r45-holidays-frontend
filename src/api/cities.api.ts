@@ -2,18 +2,33 @@ import api from "../api/api";
 import axios from "axios";
 
 /* =========================
-   Types
+   Types – aligned with backend
 ========================= */
 
-export interface Package {
-  days: number;
-  price: number;
+export interface PackageRange {
+  label: string;
+  minDays: number;
+  maxDays: number;
+  price: number; // INR only
+  usdPrice?: number; // injected on‑the‑fly
 }
 
 export interface GalleryImage {
   url: string;
   caption?: string;
 }
+
+export interface Transfer {
+  type:
+  | "Airport Pickup"
+  | "Airport Drop"
+  | "Intercity Transfer"
+  | "Local Transport";
+  vehicleType: "Sedan" | "SUV" | "Tempo Traveller" | "Bus" | "Private Cab";
+  price: number; // INR
+  usdPrice?: number; // injected on‑the‑fly
+}
+
 export interface City {
   _id: string;
   cityId: string;
@@ -23,15 +38,21 @@ export interface City {
   shortDescription?: string;
   status: "draft" | "published" | "deleted";
   destination:
-    | string
-    | {
-        _id: string;
-        name?: string;
-        status?: "draft" | "published" | "deleted";
-      };
+  | string
+  | {
+    _id: string;
+    name?: string;
+    status?: "draft" | "published" | "deleted";
+  };
   coverImage?: string | null;
-  packages: Package[];
+  // Four fixed package ranges – INR only, USD injected as usdPrice
+  package_7_8_Days: PackageRange;
+  package_9_10_Days: PackageRange;
+  package_11_12_Days: PackageRange;
+  package_13_14_Days: PackageRange;
+  minimumRequiredDays: number;
   gallery: GalleryImage[];
+  transfer: Transfer[];
   createdAt: string;
   updatedAt: string;
   createdBy?: string;
@@ -49,20 +70,15 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function extractErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const data = err.response?.data;
-
     if (typeof data === "string") return data;
-
     if (isRecord(data)) {
       const msg = data["message"];
       const errMsg = data["error"];
-
       if (typeof msg === "string") return msg;
       if (typeof errMsg === "string") return errMsg;
     }
-
     return err.message || "Request failed";
   }
-
   if (err instanceof Error) return err.message;
   return String(err);
 }
@@ -95,17 +111,18 @@ export async function getCityById(id: string): Promise<City> {
 export async function createCity(payload: Partial<City>): Promise<City> {
   try {
     const res = await api.post("/cities", payload);
-
-    // ✅ backend returns { message, city }
+    // backend returns { message, city }
     return res.data.city;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
 
-
 /** PUT /api/cities/:id */
-export async function updateCity(id: string, payload: Partial<City>): Promise<City> {
+export async function updateCity(
+  id: string,
+  payload: Partial<City>,
+): Promise<City> {
   try {
     const res = await api.put<City>(`/cities/${id}`, payload);
     return res.data;
@@ -122,15 +139,9 @@ export async function uploadCityCoverImage(
   try {
     const formData = new FormData();
     formData.append("coverImage", file);
-
-    const res = await api.post<City>(
-      `/cities/${id}/cover-image`,
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      },
-    );
-
+    const res = await api.post<City>(`/cities/${id}/cover-image`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
@@ -144,40 +155,28 @@ export async function uploadCityGallery(
 ): Promise<City> {
   try {
     const formData = new FormData();
-    files.forEach(file => formData.append("gallery", file));
-
-    const res = await api.post<City>(
-      `/cities/${id}/gallery`,
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      },
-    );
-
+    files.forEach((file) => formData.append("gallery", file));
+    const res = await api.post<City>(`/cities/${id}/gallery`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
-
 
 /** DELETE /api/cities/:id/gallery/:index */
 export async function removeCityGalleryImage(
   id: string,
-  index: number
+  index: number,
 ): Promise<{ gallery: GalleryImage[] }> {
   try {
-    const res = await api.delete(
-      `/cities/${id}/gallery/${index}`
-    );
-
+    const res = await api.delete(`/cities/${id}/gallery/${index}`);
     return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
 }
-
-
 
 /* =========================
    Default Export
@@ -190,5 +189,5 @@ export default {
   updateCity,
   uploadCityCoverImage,
   uploadCityGallery,
-  removeCityGalleryImage
+  removeCityGalleryImage,
 };

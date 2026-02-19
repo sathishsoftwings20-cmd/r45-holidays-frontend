@@ -5,8 +5,8 @@ export default function Home() {
   return (
     <>
       <PageMeta
-        title="Route 45 Holidays Dashboard "
-        description="This is Route 45 Holidays Dashboard page"
+        title="Dashboard - R45 Holidays Admin "
+        description="Overview of your travel business – view stats, recent activity, and quick actions"
       />
       <div className="space-y-6">
         <Dashboard />

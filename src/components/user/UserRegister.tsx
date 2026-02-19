@@ -11,11 +11,13 @@ import { EyeCloseIcon, EyeIcon, UserIcon, PencilIcon } from "../../icons";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import FileInput from "../ui/form/FileInput";
+import PhoneInput from "../ui/form/PhoneInput";
 
 /* ---------------------- Types ---------------------- */
 type FormUser = {
   fullName: string;
   email: string;
+  phone?: string;
   password?: string;
   passwordConfirm?: string;
   role: "SuperAdmin" | "Admin" | "Staff" | "User";
@@ -25,6 +27,7 @@ type FormUser = {
 type Errors = {
   fullName?: string;
   email?: string;
+  phone?: string;
   password?: string;
   passwordConfirm?: string;
 };
@@ -33,6 +36,7 @@ type Errors = {
 type CreateUserPayload = {
   fullName: string;
   email: string;
+  phone?: string;
   role: "SuperAdmin" | "Admin" | "Staff" | "User";
   status: "active" | "inactive" | "deleted";
   password: string;
@@ -41,6 +45,7 @@ type CreateUserPayload = {
 type UpdateUserPayload = {
   fullName: string;
   email: string;
+  phone?: string;
   role: "SuperAdmin" | "Admin" | "Staff" | "User";
   status: "active" | "inactive" | "deleted";
   password?: string;
@@ -50,6 +55,7 @@ type UpdateUserPayload = {
 const defaultForm: FormUser = {
   fullName: "",
   email: "",
+  phone: "",
   password: "",
   passwordConfirm: "",
   role: "User",
@@ -137,6 +143,7 @@ export default function UserRegister() {
         setUser({
           fullName: data.fullName || "",
           email: data.email || "",
+          phone: data.phone || "",
           role: (data.role as FormUser["role"]) || "User",
           status: (data.status as FormUser["status"]) || "active",
           password: "",
@@ -149,8 +156,8 @@ export default function UserRegister() {
             `${import.meta.env.VITE_API_URL}${data.profileImage}`,
           );
         }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
-        console.error("Failed to load user:", error);
         showToast({
           variant: "error",
           title: "Error",
@@ -181,40 +188,70 @@ export default function UserRegister() {
   }, []);
 
   // Validation
-  const validate = (): boolean => {
+  const validate = (): Errors => {
     const newErrors: Errors = {};
 
-    if (!user.fullName?.trim()) newErrors.fullName = "Full name is required";
+    // Full name
+    if (!user.fullName?.trim()) {
+      newErrors.fullName = "Full name is required";
+    }
 
-    if (!user.email?.trim()) newErrors.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim()))
+    // Email
+    if (!user.email?.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim())) {
       newErrors.email = "Email is invalid";
+    }
+    // Phone
+    if (!user.phone?.trim()) {
+      newErrors.phone = "Phone number is required";
+    } else if (!/^\+\d{10,15}$/.test(user.phone)) {
+      newErrors.phone = "Phone number is invalid";
+    }
 
+    // Password rules
     if (!id) {
-      // For new user creation
-      if (!user.password) newErrors.password = "Password is required";
-      else if (user.password.length < 6)
+      // CREATE
+      if (!user.password) {
+        newErrors.password = "Password is required";
+      } else if (user.password.length < 6) {
         newErrors.password = "Password must be at least 6 characters";
-      if (!user.passwordConfirm)
+      }
+
+      if (!user.passwordConfirm) {
         newErrors.passwordConfirm = "Confirm password is required";
-      else if (user.password !== user.passwordConfirm)
+      } else if (user.password !== user.passwordConfirm) {
         newErrors.passwordConfirm = "Passwords do not match";
+      }
     } else {
-      // For user update - password is optional
-      if (user.password && user.password.length > 0 && user.password.length < 6)
+      // UPDATE
+      if (user.password && user.password.length < 6) {
         newErrors.password = "Password must be at least 6 characters";
-      if (user.password && user.password !== user.passwordConfirm)
+      }
+
+      if (user.password && user.password !== user.passwordConfirm) {
         newErrors.passwordConfirm = "Passwords do not match";
+      }
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
   };
 
-  // Submit handler (robust, avoids leaking 'err' variable)
+  // Submit handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+
+    const validationErrors = validate();
+
+    if (Object.keys(validationErrors).length > 0) {
+      showToast({
+        variant: "error",
+        title: "Validation Error",
+        message: Object.values(validationErrors).join("\n"),
+      });
+      return;
+    }
 
     setLoading(true);
 
@@ -226,6 +263,7 @@ export default function UserRegister() {
         const payload: UpdateUserPayload = {
           fullName: user.fullName.trim(),
           email: user.email.trim(),
+          phone: user.phone?.trim(),
           role: user.role,
           status: user.status,
         };
@@ -248,6 +286,7 @@ export default function UserRegister() {
         const payload: CreateUserPayload = {
           fullName: user.fullName.trim(),
           email: user.email.trim(),
+          phone: user.phone?.trim(),
           role: user.role,
           status: user.status,
           password: user.password!,
@@ -263,12 +302,19 @@ export default function UserRegister() {
         });
       }
 
-      // Upload profile image (optional)
+      // Upload profile image
       if (profileImage && createdUserId) {
         try {
           const fd = new FormData();
           fd.append("profileImage", profileImage);
-          await api.post(`/users/${createdUserId}/profile-image`, fd);
+          await api.post(`/users/${createdUserId}/profile-image`, fd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          showToast({
+            variant: "success",
+            title: "Uploaded",
+            message: "Profile image uploaded.",
+          });
         } catch {
           showToast({
             variant: "error",
@@ -278,13 +324,11 @@ export default function UserRegister() {
         }
       }
 
-      // 🔥 IMPORTANT: stop loading BEFORE navigate
       setLoading(false);
       navigate("/admin-dashboard/users");
     } catch (error: unknown) {
-      console.error("Save user error:", error);
-
       let msg = "Something went wrong";
+
       if (axios.isAxiosError(error)) {
         msg = error.response?.data?.message || msg;
       } else if (error instanceof Error) {
@@ -297,7 +341,6 @@ export default function UserRegister() {
         message: msg,
       });
 
-      // 🔥 stop loading on error
       setLoading(false);
     }
   };
@@ -317,7 +360,7 @@ export default function UserRegister() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      {/* Gradient Header - Same style as BuildItinerary */}
+      {/* Gradient Header */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 rounded-lg bg-blue-100">
@@ -386,6 +429,25 @@ export default function UserRegister() {
                   className="w-full h-10 rounded-lg border border-gray-300 px-3 text-sm"
                   disabled={loading}
                 />
+              </div>
+              {/* Phone */}
+              <div>
+                <Label>
+                  Phone <span className="text-red-500">*</span>
+                </Label>
+
+                <PhoneInput
+                  defaultCountry="IN"
+                  value={user.phone || ""}
+                  onChange={(val) =>
+                    setUser((prev) => ({ ...prev, phone: val }))
+                  }
+                />
+                {errors.phone && (
+                  <div className="text-sm text-red-600 mt-1">
+                    {errors.phone}
+                  </div>
+                )}
               </div>
 
               {/* Email */}

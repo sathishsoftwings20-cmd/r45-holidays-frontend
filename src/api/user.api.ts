@@ -11,6 +11,7 @@ export interface UserBase {
   userId: string;
   fullName: string;
   email: string;
+  phone?: string;
   role: string;
   status: string;
   profileImage?: string | null;
@@ -43,8 +44,10 @@ function extractErrorMessage(err: unknown): string {
       const maybeMessage = data["message"];
       const maybeError = data["error"];
 
-      if (typeof maybeMessage === "string" && maybeMessage.length) return maybeMessage;
-      if (typeof maybeError === "string" && maybeError.length) return maybeError;
+      if (typeof maybeMessage === "string" && maybeMessage.length)
+        return maybeMessage;
+      if (typeof maybeError === "string" && maybeError.length)
+        return maybeError;
     }
 
     // fallback to axios message
@@ -64,14 +67,14 @@ function extractErrorMessage(err: unknown): string {
 /* ----------------------------- API Calls ------------------------------- */
 
 /** GET /api/users */
-export async function getAllUsers(): Promise<User[]> {
+export const getAllUsers = async (): Promise<User[]> => {
   try {
-    const res = await api.get<User[]>("/users");
-    return res.data;
+    const res = await api.get("/users");
+    return res.data.users;
   } catch (err) {
     throw new Error(extractErrorMessage(err));
   }
-}
+};
 
 /** GET /api/users/:id */
 export async function getUserById(id: string): Promise<User> {
@@ -94,7 +97,10 @@ export async function createUser(payload: Partial<User>): Promise<User> {
 }
 
 /** PUT /api/users/:id */
-export async function updateUser(id: string, payload: Partial<User>): Promise<User> {
+export async function updateUser(
+  id: string,
+  payload: Partial<User>,
+): Promise<User> {
   try {
     const res = await api.put<User>(`/users/${id}`, payload);
     return res.data;
@@ -114,7 +120,10 @@ export async function deleteUser(id: string): Promise<User> {
 }
 
 /** POST /api/users — admin create (if your backend exposes it) */
-export async function uploadProfileImage(id: string, file: File): Promise<User> {
+export async function uploadProfileImage(
+  id: string,
+  file: File,
+): Promise<User> {
   try {
     const formData = new FormData();
     formData.append("profileImage", file);
@@ -130,8 +139,6 @@ export async function uploadProfileImage(id: string, file: File): Promise<User> 
     throw new Error(extractErrorMessage(err));
   }
 }
-
-
 
 /* ----------------------------- Default export -------------------------- */
 

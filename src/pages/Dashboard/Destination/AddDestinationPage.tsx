@@ -5,8 +5,8 @@ export default function Home() {
   return (
     <>
       <PageMeta
-        title="Create Destination"
-        description="Create new destination"
+        title="Destination - R45 Holidays Admin"
+        description="Add a new destination with details, badge, and cover image."
       />
       <div className="space-y-6">
         <AddDestination />

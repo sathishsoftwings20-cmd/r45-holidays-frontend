@@ -75,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         id: apiUser._id || "",
         fullName: apiUser.fullName || "",
         email: apiUser.email || "",
-        role: apiUser.role || "Staff",
+        role: apiUser.role || "",
         createdAt: apiUser.createdAt,
         updatedAt: apiUser.updatedAt,
       };
